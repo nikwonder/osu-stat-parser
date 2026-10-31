@@ -2,7 +2,18 @@ import json
 import math
 import datetime
 
-def parse(data="data.json", create_file=True, file_name="parsed.html", html_structure="none", css_file="none", use_accurate_score=False, verbose=True, api_key="none", fetch_users=[], clean_pycache=True):
+def parse(
+    data="data.json", 
+    create_file=True, 
+    file_name="parsed.html", 
+    html_structure="none", 
+    css_file="none", 
+    use_accurate_score=False, 
+    verbose=True, 
+    api_key="none", 
+    fetch_users=[], 
+    clean_pycache=True
+):
     """
     Parse the given information and rank it.
 
@@ -66,6 +77,7 @@ def parse(data="data.json", create_file=True, file_name="parsed.html", html_stru
 
     def checkForMissing(part):
         if verbose:print('Checking for missing properties...')
+
         missing_count = 0
         for i in range(len(required)): 
             if (required[i] in part) == False: missing_count += 1
@@ -74,14 +86,25 @@ def parse(data="data.json", create_file=True, file_name="parsed.html", html_stru
             if verbose:print(f'Not enough properties, missing {missing_count} properties')
             return -1
 
-        ranks = ["count_rank_ssh","count_rank_ss","count_rank_sh","count_rank_s","count_rank_a","count_rank_b","count_rank_c","count_rank_d"]
+        ranks = [
+            "count_rank_ssh",
+            "count_rank_ss",
+            "count_rank_sh",
+            "count_rank_s",
+            "count_rank_a",
+            "count_rank_b",
+            "count_rank_c",
+            "count_rank_d"
+        ]
+
         ranks_count = 0
+
         for r in range(len(ranks)):
             if (ranks[r] in player) == True: 
                 ranks_count += 1
 
         if ranks_count == 0:
-            if verbose:("You need to have at least one rank category.")
+            if verbose:print("You need to have at least one rank category.")
             return -1
 
     if verbose:print(f'Total players: {total_players}\nLast update: {last_update}')
@@ -123,7 +146,7 @@ def parse(data="data.json", create_file=True, file_name="parsed.html", html_stru
         score = math.fabs(score * multi)
 
         if verbose:print(f'Total score for player {i}: {score}')
-        scores.append(math.fabs(int(score)))
+        scores.append(math.fabs(score))
         globalranks.append(player["pp_rank"])
         playersNames.append(player["username"])
         accuracies.append(player["accuracy"])
@@ -144,11 +167,20 @@ def parse(data="data.json", create_file=True, file_name="parsed.html", html_stru
     for i in range(len(scores)):
         if highest_score == scores[i]:
             if verbose:print(f'Highest score belongs to player {i}')
-            hplayer = i
+            hrplayer = i
         if lowest_score == scores[i]:
             if verbose:print(f'Lowest score belongs to player {i}')
-            lplayer = i
+            lrplayer = i
     
+    if verbose:print('Comparing player global ranks')
+    for i in range(len(globalranks)):
+        if highest_rank == globalranks[i]:
+            if verbose:print(f'Highest rank belongs to player {i}')
+            hgrplayer = i
+        if lowest_rank == globalranks[i]:
+            if verbose:print(f'Lowest rank belongs to player {i}')
+            lgrplayer = i
+
     for i in range(len(scores)):
         currentrank = total_players
         if verbose:print(f'Score {i} belongs to {playersNames[i]}')
@@ -220,7 +252,7 @@ def parse(data="data.json", create_file=True, file_name="parsed.html", html_stru
                     f.write(f'<td>{accuracies[i]}</td>\n')
 
                 f.write('</tr>\n</tbody>\n</table>')
-                f.write(f'<br>\n<p>Highest Program score: {str(int(highest_score))} ({str(players[hplayer]["username"])})<br>\nLowest Program score: {str(int(lowest_score))} ({str(players[lplayer]["username"])})</p>\n<p>Highest Global rank: {str(highest_rank)}<br>\nLowest Global rank: {str(lowest_rank)}</p>\n')
+                f.write(f'<br>\n<p>Highest Program score: {str(int(highest_score))} ({str(players[hrplayer]["username"])})<br>\nLowest Program score: {str(int(lowest_score))} ({str(players[lrplayer]["username"])})</p>\n<p>Highest Global rank: {str(highest_rank)} ({str(players[hgrplayer]["username"])})<br>\nLowest Global rank: {str(lowest_rank)} ({str(players[lgrplayer]["username"])})</p>\n')
 
                 if verbose:print(f'Finishing file {file_name}')
                 f.write('\n</body>\n</html>')
