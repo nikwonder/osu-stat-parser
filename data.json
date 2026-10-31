@@ -1,0 +1,90 @@
+{   
+    "last_update": "21.01.2026, 03:50 (GMT+3)",
+
+    "players": [{
+            "username": "exqz04",
+            "pp_rank": 1368471,
+            "accuracy": 98.46,
+            "count_rank_ssh": 1,
+            "count_rank_ss": 11,
+            "count_rank_sh": 0,
+            "count_rank_s": 5,
+            "count_rank_a": 0,
+            "count_rank_b": 2,
+            "count_rank_c": 0,
+            "count_rank_d": 0
+        },{
+            "username": "wineliko",
+            "pp_rank": 1652015,
+            "accuracy": 83.64,
+            "count_rank_ssh": 0,
+            "count_rank_ss": 1,
+            "count_rank_sh": 0,
+            "count_rank_s": 3,
+            "count_rank_a": 4,
+            "count_rank_b": 4,
+            "count_rank_c": 5,
+            "count_rank_d": 4
+        },{
+            "username": "nikwonder",
+            "pp_rank": 1531261,
+            "accuracy": 88.24,
+            "count_rank_ssh": 0,
+            "count_rank_ss": 2,
+            "count_rank_sh": 0,
+            "count_rank_s": 4,
+            "count_rank_a": 2,
+            "count_rank_b": 6,
+            "count_rank_c": 1,
+            "count_rank_d": 2
+        },{
+            "username": "CheburekSpiner",
+            "pp_rank": 1723028,
+            "accuracy": 79.85,
+            "count_rank_ssh": 0,
+            "count_rank_ss": 0,
+            "count_rank_sh": 0,
+            "count_rank_s": 0,
+            "count_rank_a": 3,
+            "count_rank_b": 18,
+            "count_rank_c": 11,
+            "count_rank_d": 9
+        },{
+            "username": "Win11User",
+            "pp_rank": 1787730,
+            "accuracy": 96.50,
+            "count_rank_ssh": 2,
+            "count_rank_ss": 2,
+            "count_rank_sh": 0,
+            "count_rank_s": 6,
+            "count_rank_a": 2,
+            "count_rank_b": 1,
+            "count_rank_c": 0,
+            "count_rank_d": 0
+        },{
+            "username": "Game66674",
+            "pp_rank": 2253474,
+            "accuracy": 86.68,
+            "count_rank_ssh": 0,
+            "count_rank_ss": 0,
+            "count_rank_sh": 0,
+            "count_rank_s": 0,
+            "count_rank_a": 2,
+            "count_rank_b": 2,
+            "count_rank_c": 0,
+            "count_rank_d": 0
+        },{
+            "username": "10User",
+            "pp_rank": 2497718,
+            "accuracy": 83.08,
+            "count_rank_ssh": 0,
+            "count_rank_ss": 0,
+            "count_rank_sh": 0,
+            "count_rank_s": 0,
+            "count_rank_a": 0,
+            "count_rank_b": 2,
+            "count_rank_c": 1,
+            "count_rank_d": 0
+        }
+    ]
+}
