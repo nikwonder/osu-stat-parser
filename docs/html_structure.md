@@ -1,5 +1,5 @@
-# HTML Structure file
-A .html file which is used as the structure for the stats.
+# HTML Structure
+Structure of the file that will be used to generate the output
 
 ## Blocks
 Files:
@@ -20,12 +20,16 @@ Stats:
 - `[placeND]` - user's place with the "st", "nd" and e.t.c (e.g. "1st", "2nd")
 - `[username]` - player's username
 - `[ranks_SSH]`, `[ranks_SS]`, `[ranks_SH]`... - player's ranks
-- `[accuracy]` - player's accuracy
+- `[accuracy]` - player's accuracy4
 - `[program_score]` - player's program score
 - `[highest_program_score]` - highest program score amongst players
-- `[lowest_program_score]` - highest program score amongst players
-- `[highest_rank]` - highest global rank amongst players
-- `[lowest_rank]` - highest global rank amongst players
+- `[lowest_program_score]` - lowest program score amongst players
+- `[highest_global_rank]` - highest global rank amongst players
+- `[lowest_global_rank]` - lowest global rank amongst players
+- `[highest_program_score_player]` - player with the highest program score amongst others
+- `[lowest_program_score_player]` - player with the lowest program score amongst others
+- `[highest_global_rank_player]` - player with the highest global rank amongst others
+- `[lowest_global_rank_player]` - player with the lowest global rank amongst others
 
 ## Example code
 ```html

@@ -1,5 +1,5 @@
-<h1 align=center style="font-weight: bold;">osu!Parser</h1>
-<p align=center style="font-style: italic;">osu! stats parser using Python requests</p>
+<h1 align=center style="font-weight: bold;">osu-stat-parser</h1>
+<p align=center style="font-style: italic;">osu! player statistics parser using Python requests</p>
 
 ---
 
@@ -8,10 +8,10 @@ Now you don't have to go through the hassle of trying to equally rank everyone a
 
 ---
 # How do I run it?
-First - obtain the `parser.py` file from the releases.
+First - obtain the `parser.py` file from the releases (or from here).
 
-**If you're trying to do it locally:** Make a .json file with the data, for reference you can use the [tutorial in the FAQ](faq/player_data.md)
-**If you're trying to do it via osu! API:** Ensure you have `requests` installed, or else it won't work!
+**If you're trying to do it locally:** Make a .json file with the data, use the [tutorial in the documentation](docs/player_data.md)
+**If you're trying to do it via osu! API:** Ensure you have `requests` installed, or else it won't work.
 
 Just use `parser.py` and you're good to go. The process is straightforward afterall.
 
@@ -36,11 +36,11 @@ Ranks below A are unnecessary for the database, but adding them will give you a 
 | C               | 0.1   |
 | D / F           | 0     |
 
-| You get points | No points | You lose points |
-|---|---|---|
-| The global rank is less than 1 million | Your global rank is more than or equal to 1 million | Your global rank is more than 2 million. |
+| You get points | No points |
+|---|---|
+| The global rank is less than 1 million: +1 point for every 100000 | Your global rank is more than or equal to 1 million |
 
-The accuracy is trickier. It uses your accuracy percent, divides it by 10, and the result is used as the multiplier.
+As for accuracy, it uses your accuracy percent, divides it by 10, and the result is used as the multiplier.
 
 ---
 # Q&A

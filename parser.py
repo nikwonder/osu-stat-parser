@@ -1,21 +1,23 @@
 import json
 import math
 import datetime
+import time
 
 def parse(
-    data="data.json", 
-    create_file=True, 
-    file_name="parsed.html", 
-    html_structure="none", 
-    css_file="none", 
-    use_accurate_score=False, 
-    verbose=True, 
-    api_key="none", 
-    fetch_users=[], 
-    clean_pycache=True
+    data: str = "data.json", 
+    create_file: bool = True, 
+    file_name: str = "parsed.html", 
+    html_structure: str = "none", 
+    css_file: str = "none", 
+    use_accurate_score: bool = False, 
+    verbose: bool = True, 
+    api_key: str = "none", 
+    fetch_users = [], 
+    fetch_cooldown: float = 2,
+    clean_pycache: bool = True
 ):
     """
-    Parse the given information and rank it.
+    Parses the given information and ranks it.
 
     ## Data
     .json file with the player data. Unnecessary if you're using the API.
@@ -34,6 +36,11 @@ def parse(
     ## Fetch users
     Can only be used if the API key is set. Otherwise, it does nothing
 
+    ## Fetch cooldown
+    Used to avoid rate limits. 
+    The value is in seconds, and determines the interval between fetching a user. 2 by default
+    **Must be positive to work**
+
     ## Clean pycache
     Decides whether to clean the pycache directory that might appear.
     """
@@ -50,16 +57,28 @@ def parse(
             datatoparse = { "last_update": str(datetime.date.today()), "players": [] }
 
             for i in range(len(fetch_users)):
+                if fetch_cooldown > 0:
+                    print(f"Waiting {fetch_cooldown} seconds...")
+                    time.sleep(fetch_cooldown)
+                
                 user = requests.get(get_user, params={"k":api_key, "u":fetch_users[i]})
-                datatoparse["players"].append(user.json())
+                print(user.json)
+                datatoparse["players"].append(user.json()[0])
             
             part1 = datatoparse
         except ImportError:
-            if verbose:print("You very likely don't have requests installed, or it wasn't found. Using local database...")
-            file = open(data); datatoparse = file.read()
-            part1 = json.loads(datatoparse)
-        except:
-            if verbose:print("An unknown error occured, returning -1")
+            if verbose:print("You likely don't have requests installed, or it wasn't found. Using local database...")
+            
+            if data != "none":
+                file = open(data)
+                datatoparse = file.read()
+                part1 = json.loads(datatoparse)
+            else:
+                if verbose:print("No local database was provided!")
+                return -1
+            
+        except Exception as e:
+            if verbose:print(f"An unknown error occured while trying to fetch data: {e}")
             return -1
 
     required = ["accuracy", "pp_rank", "username"]; 
@@ -110,8 +129,7 @@ def parse(
     if verbose:print(f'Total players: {total_players}\nLast update: {last_update}')
 
     for i in range(total_players):
-        if api_key == None or api_key == "none":  player = players[i]
-        else: halfplayer = players[i]; player = halfplayer[0]
+        player = players[i]
         
         score = 0; checkForMissing(player)
         if verbose:print(f'Calculating data for player {i}')
@@ -138,7 +156,6 @@ def parse(
             if verbose:print(f'Database contains C ranks')
 
         if int(player["pp_rank"])<1000000: score += 1
-        if int(player["pp_rank"])>2000000: score -= 1
 
         accuracy = float(player["accuracy"])
         multi = math.fabs(accuracy / 10)
@@ -239,8 +256,7 @@ def parse(
                 
                 f.write('</tr>\n<tr>\n<th>Rankings</th>\n')
                 for i in range(total_players):
-                    if api_key == None or api_key == "none": player = players[i]
-                    else: halfplayer = players[i]; player = halfplayer[0]
+                    player = players[i]
                     f.write(f'<td>SSH: {int(player["count_rank_ssh"])}<br>SS: {int(player["count_rank_ss"])}<br>SH: {int(player["count_rank_sh"])}<br>S: {int(player["count_rank_s"])}<br>A: {int(player["count_rank_a"])}')
                     if ("count_rank_b" in player) == True: f.write(f'<br>B: {player["count_rank_b"]}')
                     if ("count_rank_c" in player) == True: f.write(f'<br>C: {player["count_rank_c"]}')
@@ -258,7 +274,7 @@ def parse(
                 f.write('\n</body>\n</html>')
             else:
                 try:
-                    TEMP_A = open(html_structure, "rt") # html structure initial
+                    TEMP_A = open(html_structure, "rt")
                 except:
                     if verbose: print("No file was found or not enough permissions. In worse case, it's an error you can't get under normal circumstances.")
                     return -1
@@ -266,11 +282,15 @@ def parse(
                 TEMP_B = TEMP_A.readlines()
 
                 try:
-                    TEMP_C = TEMP_B.index("[stats_start]") 
-                    TEMP_D = TEMP_B.index("[stats_end]"); TEMP_E = []
+                    TEMP_C = TEMP_B.index("[stats_start]")
+                    TEMP_D = TEMP_B.index("[stats_end]")
+                    TEMP_E = []; TEMP_F = []
 
-                    for i in range(len(TEMP_D - TEMP_C)): TEMP_E.append(TEMP_B[TEMP_C + i])
-                    for i in range(len(TEMP_C - 1)): TEMP_F += TEMP_B[i]
+                    for i in range(len(TEMP_D - TEMP_C)): 
+                        TEMP_E.append(TEMP_B[TEMP_C + i])
+                    
+                    for i in range(len(TEMP_C - 1)): 
+                        TEMP_F.append(TEMP_B[i])
 
                     for i in range(len(players)):
                         TEMP_G = TEMP_E
@@ -281,30 +301,59 @@ def parse(
                         else: scr = str(scores[i])
                         TEMP_G = TEMP_G.replace("[programscore]", scr)
                         TEMP_G = TEMP_G.replace("[accuracy]", str(accuracies[i]))
-                        if api_key == None or api_key == "none": player = players[i]
-                        else: halfplayer = players[i]; player = halfplayer[0]
-                        TEMP_G = TEMP_G.replace("[ssh]", str(int(player["count_rank_ssh"]))); TEMP_G = TEMP_G.replace("[ss]", str(int(player["count_rank_ss"])))
-                        TEMP_G = TEMP_G.replace("[sh]", str(int(player["count_rank_sh"]))); TEMP_G = TEMP_G.replace("[s]", str(int(player["count_rank_s"])))
+                        player = players[i]
+
+                        TEMP_G = TEMP_G.replace("[ssh]", str(int(player["count_rank_ssh"])))
+                        TEMP_G = TEMP_G.replace("[ss]", str(int(player["count_rank_ss"])))
+                        TEMP_G = TEMP_G.replace("[sh]", str(int(player["count_rank_sh"])))
+                        TEMP_G = TEMP_G.replace("[s]", str(int(player["count_rank_s"])))
                         TEMP_G = TEMP_G.replace("[a]", str(int(player["count_rank_a"])))
-                        if ("count_rank_b" in player) == True: TEMP_G = TEMP_G.replace("[b]", str(player["count_rank_b"]))
-                        else: TEMP_G = TEMP_G.replace("[b]", "0")
-                        if ("count_rank_c" in player) == True: TEMP_G = TEMP_G.replace("[c]", str(player["count_rank_c"]))
-                        else: TEMP_G = TEMP_G.replace("[c]", "0")
-                        if ("count_rank_d" in player) == True: TEMP_G = TEMP_G.replace("[d]", str(player["count_rank_d"]))
-                        else: TEMP_G = TEMP_G.replace("[d]", "0")
+
+                        if ("count_rank_b" in player) == True: 
+                            TEMP_G = TEMP_G.replace("[b]", str(player["count_rank_b"]))
+                        else: 
+                            TEMP_G = TEMP_G.replace("[b]", "0")
+                        
+                        if ("count_rank_c" in player) == True: 
+                            TEMP_G = TEMP_G.replace("[c]", str(player["count_rank_c"]))
+                        else: 
+                            TEMP_G = TEMP_G.replace("[c]", "0")
+                        
+                        if ("count_rank_d" in player) == True: 
+                            TEMP_G = TEMP_G.replace("[d]", str(player["count_rank_d"]))
+                        else: 
+                            TEMP_G = TEMP_G.replace("[d]", "0")
+
+                        TEMP_G = TEMP_G.replace("[]", str(int(player[""])))
 
                         TEMP_G = TEMP_G.replace("[stats_start]", "")
-                        TEMP_G = TEMP_G.replace("[stats_end]", ""); TEMP_F += TEMP_G
+                        TEMP_G = TEMP_G.replace("[stats_end]", ""); TEMP_F.append(TEMP_G)
                     
-                    for i in range(TEMP_D + 1, len(TEMP_B)): TEMP_F += TEMP_B[i]
+                    for i in range(TEMP_D + 1, len(TEMP_B)): TEMP_F.append(TEMP_B[i])
 
+                    TEMP_F = TEMP_F.replace("[highest_program_score]",highest_score)
+                    TEMP_F = TEMP_F.replace("[lowest_program_score]",lowest_score)
+                    TEMP_F = TEMP_F.replace("[highest_global_rank]",highest_rank)
+                    TEMP_F = TEMP_F.replace("[lowest_global_rank]",lowest_rank)
+
+                    TEMP_F = TEMP_F.replace("[highest_program_score_player]",hrplayer)
+                    TEMP_F = TEMP_F.replace("[lowest_program_score_player]",lrplayer)
+                    TEMP_F = TEMP_F.replace("[highest_global_rank_player]",hgrplayer)
+                    TEMP_F = TEMP_F.replace("[lowest_global_rank_player]",lgrplayer)
                 except ValueError:
-                    if verbose:print("Invalid html structure!")
+                    if verbose:print("Invalid HTML structure! Please refer to the FAQ for making your own HTML structure.")
                     return -1
                 except:
-                    if verbose:print("Either no permissions, or a weird error occured.")
+                    if verbose:print("Either not enough permissions, or a weird error occured.")
                     return -1
                 
+                try:
+                    with open(file_name,"xr") as f:
+                        f.writelines(TEMP_F)
+                except:
+                    if verbose:print("An unknown error occured.")
+                    return -1
+
                 del TEMP_A, TEMP_B, TEMP_C, TEMP_D, TEMP_E, TEMP_F, TEMP_G                
     
     if create_file == True:
@@ -316,8 +365,8 @@ def parse(
         except PermissionError:
             if verbose:print("Not enough permissions.")
             return -1
-        except:
-            if verbose:print("Failed to open file. You either got some weird error you aren't supposed to encounter, or it is a permission error.")
+        except Exception as e:
+            if verbose:print(f"Failed to open file due to an unknown error. {e}")
             return -1
 
     if clean_pycache==True:
@@ -329,33 +378,45 @@ def parse(
             if verbose:print("Not enough permissions.")
         except ImportError:
             if verbose:print("Failed to remove directory. Ensure you have shutil installed.")
+        except FileNotFoundError:
+            if verbose:print("pycache wasn't created - nothing to clean")
         except:
-            if verbose:print("Failed to remove directory due to an unknown error")
+            if verbose:print("Failed to remove directory due to an unknown error.")
 
     return 1
 
 if __name__=="__main__":
     a = input("Fetch data online? (y/n) ")
     if a.lower()=="y": 
-        key = input("Enter your legacy api key:")
-        print()
-        print("Enter usernames to fetch, separated by a comma (without any spaces before or after the comma)")
-        print("Your input would look something like this: user1,user2,user3")
-        print()
+        key = input("\nEnter your legacy api key: ")
+
+        print('''
+Enter usernames to fetch, separated by a comma (without any spaces before or after the comma)
+Your input would look something like this: user1,user2,user3''')
         users_to_fetch = input("Users to fetch: ")
         fetch = users_to_fetch.split(",",-1)
+        data_file = "none"
+
+        print('''
+Enter the cooldown between fetching. The value is float and is measured in seconds
+2 is default''')
+        fetchwait = input("Cooldown: ")
+        if fetchwait == "": fetchwait = 2
+        else: fetchwait = float(fetchwait)
+
     else: 
         key = None; fetch = []
-        data_file = input("Enter the path to the .json file: ")
+        data_file = input("\nEnter the path to the .json file: ")
         if data_file == "": data_file = "data.json" 
 
-    fn = input("Name for the .html file: ")
+    fn = input("\nName for the .html file: ")
     if fn == "": fn = "parsed.html" 
-    a = input("Use accurate program score? (y/n) ")
+
+    a = input("\nUse accurate program score? (y/n) ")
     if a.lower() == "y": accurate = True
     else: accurate = False
 
-    a = input("Clean pycache? (y/n) ")
+    a = input("\nClean pycache? (y/n) ")
     if a.lower() == "y": cleanpyc = True
     else: cleanpyc = False
 
@@ -367,5 +428,6 @@ if __name__=="__main__":
         verbose=True,
         api_key=key,
         fetch_users=fetch,
+        fetch_cooldown=fetchwait,
         clean_pycache=cleanpyc
     )
