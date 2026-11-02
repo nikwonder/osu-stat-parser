@@ -155,11 +155,15 @@ def parse(
             score += 0.1 * (player["count_rank_c"])
             if verbose:print(f'Database contains C ranks')
 
-        if int(player["pp_rank"])<1000000: score += 1
-
+        if int(player["pp_rank"]) < 1000000: 
+            a = int((1000000 - int(player["pp_rank"])) / 100000)
+            if verbose:print(f"Adding {a} points because of global rank")
+            score += a
+            del a
+        
         accuracy = float(player["accuracy"])
         multi = math.fabs(accuracy / 10)
-        print(f'Program score multiplier set to {multi}')
+        if verbose:print(f'Program score multiplier set to {multi}')
         score = math.fabs(score * multi)
 
         if verbose:print(f'Total score for player {i}: {score}')
@@ -222,56 +226,126 @@ def parse(
     if verbose:print('Attempting to sort arrays using players ranks')
     temp_PLAYERS = []; temp_GLOBALRANKS = []; temp_SCORES = []; temp_ACCURACIES = []
     temp_RANKS = sorted(ranks.copy())
+    print(ranks)
     for b in range(len(ranks)):
         for a in range(len(ranks)):
             if str(temp_RANKS[b]) == str(ranks[a]):
                 temp_SCORES.append(scores[a])
-                temp_PLAYERS.append(playersNames[a])
+                temp_PLAYERS.append(players[a])
                 temp_ACCURACIES.append(accuracies[a])
                 temp_GLOBALRANKS.append(globalranks[a])
 
     if verbose:print(f'Sorted player list: {temp_PLAYERS}')
-    
-    ranks = temp_RANKS.copy(); scores = temp_SCORES.copy(); playersNames = temp_PLAYERS.copy()
-    accuracies = temp_ACCURACIES.copy(); globalranks = temp_GLOBALRANKS.copy()
-    del temp_RANKS; del temp_SCORES; del temp_PLAYERS; del temp_ACCURACIES; del temp_GLOBALRANKS;
+    print(temp_RANKS)
+
+    ranks = temp_RANKS.copy()
+    scores = temp_SCORES.copy()
+    players = temp_PLAYERS.copy()
+    ranks = temp_RANKS.copy()
+    accuracies = temp_ACCURACIES.copy()
+    globalranks = temp_GLOBALRANKS.copy()
+
+    del temp_RANKS
+    del temp_SCORES
+    del temp_PLAYERS
+    del temp_ACCURACIES
+    del temp_GLOBALRANKS
 
     def create(mode="xt"):
         with open(file_name, mode) as f:
             if verbose:print(f'Creating file {file_name}')
 
             if html_structure == "none":
-                f.write(f'<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<title>Parsed osu! player data - {last_update}</title>\n<link type="text/css" rel="stylesheet" href="{css_file}">\n</head>\n')
-                f.write(f'<body>\n<p>Last update: {last_update}</p>\n<table border="2px" style="padding:2px;">\n<thead>\n<tr>\n<th>Rank</th>')
-                for i in range(len(ranks)): f.write(f'<th>{ranks[i]}</th>\n')
-                f.write('</tr>\n</thead>\n<tbody>\n<tr>\n<th>Username</th>\n')
-                for i in range(total_players): f.write(f'<td>{playersNames[i]}</td>\n')
-                f.write('</tr>\n<tr>\n<th>Global rank</th>\n')
-                for i in range(total_players): f.write(f'<td>{globalranks[i]}</td>\n')
-                f.write('</tr>\n<tr>\n<th>Program score</th>\n')
+                f.write(f'''<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Parsed osu! player data - {last_update}</title>
+        <link type="text/css" rel="stylesheet" href="{css_file}">
+    </head>
+    <body>
+        <p>Last update: {last_update}</p>
+        <table border="2px" style="padding:2px;">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    ''')
+                for i in range(len(ranks)): f.write(f'''<th>{ranks[i]}</th>
+                    ''')
+                f.write('''
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th>Username</th>
+                    ''')
+                for i in range(total_players): f.write(f'''<td>{players[i]["username"]}</td>
+                    ''')
+                f.write('''
+                </tr>
+                <tr>
+                    <th>Global rank</th>
+                    ''')
+                for i in range(total_players): f.write(f'''<td>{globalranks[i]}</td>
+                    ''')
+                f.write('''
+                </tr>
+                <tr>
+                    <th>Program score</th>
+                    ''')
                 for i in range(total_players): 
                     if use_accurate_score == False: scr = str(int(scores[i]))
                     else: scr = str(scores[i])
-                    f.write(f'<td>{scr}</td>\n')
+                    f.write(f'''<td>{scr}</td>
+                    ''')
                 
-                f.write('</tr>\n<tr>\n<th>Rankings</th>\n')
+                f.write('''
+                </tr>
+                <tr>
+                    <th>Rankings</th>
+                    ''')
+                
                 for i in range(total_players):
                     player = players[i]
-                    f.write(f'<td>SSH: {int(player["count_rank_ssh"])}<br>SS: {int(player["count_rank_ss"])}<br>SH: {int(player["count_rank_sh"])}<br>S: {int(player["count_rank_s"])}<br>A: {int(player["count_rank_a"])}')
+                    print(player)
+                    
+                    f.write('''<td>
+                        ''')
+                    if ("count_rank_ssh" in player) == True: f.write(f'SSH: {player["count_rank_ssh"]}')
+                    if ("count_rank_ss" in player) == True: f.write(f'<br>SS: {player["count_rank_ss"]}')
+                    if ("count_rank_sh" in player) == True: f.write(f'<br>SH: {player["count_rank_sh"]}')
+                    if ("count_rank_s" in player) == True: f.write(f'<br>S: {player["count_rank_s"]}')
+                    if ("count_rank_a" in player) == True: f.write(f'<br>A: {player["count_rank_a"]}')
                     if ("count_rank_b" in player) == True: f.write(f'<br>B: {player["count_rank_b"]}')
                     if ("count_rank_c" in player) == True: f.write(f'<br>C: {player["count_rank_c"]}')
                     if ("count_rank_d" in player) == True: f.write(f'<br>D: {player["count_rank_d"]}')
-                    f.write('</td>\n')
+                    f.write('''</td>
+                    ''')
                 
-                f.write('</tr>\n<tr>\n<th>Accuracies</th>\n')
+                f.write('''
+                </tr>
+                <tr>
+                    <th>Accuracies</th>
+                    ''')
                 for i in range(total_players):
-                    f.write(f'<td>{accuracies[i]}</td>\n')
-
-                f.write('</tr>\n</tbody>\n</table>')
-                f.write(f'<br>\n<p>Highest Program score: {str(int(highest_score))} ({str(players[hrplayer]["username"])})<br>\nLowest Program score: {str(int(lowest_score))} ({str(players[lrplayer]["username"])})</p>\n<p>Highest Global rank: {str(highest_rank)} ({str(players[hgrplayer]["username"])})<br>\nLowest Global rank: {str(lowest_rank)} ({str(players[lgrplayer]["username"])})</p>\n')
-
+                    f.write(f'''<td>{accuracies[i]}</td>
+                    ''')
                 if verbose:print(f'Finishing file {file_name}')
-                f.write('\n</body>\n</html>')
+                f.write(f'''
+                </tr>
+            </tbody>
+        </table>
+        <br>
+        <p>
+            Highest Program score: {str(int(highest_score))} ({str(players[hrplayer]["username"])})<br>
+            Lowest Program score: {str(int(lowest_score))} ({str(players[lrplayer]["username"])})
+        </p>
+        <p>
+            Highest Global rank: {str(highest_rank)} ({str(players[hgrplayer]["username"])})<br>
+            Lowest Global rank: {str(lowest_rank)} ({str(players[lgrplayer]["username"])})
+        </p>
+    </body>
+</html>''')
             else:
                 try:
                     TEMP_A = open(html_structure, "rt")
@@ -295,7 +369,7 @@ def parse(
                     for i in range(len(players)):
                         TEMP_G = TEMP_E
                         TEMP_G = TEMP_G.replace("[rank]", str(ranks[i]))
-                        TEMP_G = TEMP_G.replace("[username]", playersNames[i])
+                        TEMP_G = TEMP_G.replace("[username]", players[i]["username"])
                         TEMP_G = TEMP_G.replace("[globalrank]", str(globalranks[i]))
                         if use_accurate_score == False: scr = str(int(scores[i]))
                         else: scr = str(scores[i])

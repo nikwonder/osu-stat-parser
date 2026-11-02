@@ -38,7 +38,7 @@ Ranks below A are unnecessary for the database, but adding them will give you a 
 
 | You get points | No points |
 |---|---|
-| The global rank is less than 1 million: +1 point for every 100000 | Your global rank is more than or equal to 1 million |
+| The global rank is less than 1 million: +1 point for every 100000 you're past | Your global rank is more than or equal to 1 million |
 
 As for accuracy, it uses your accuracy percent, divides it by 10, and the result is used as the multiplier.
 
