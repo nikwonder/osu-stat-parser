@@ -191,7 +191,11 @@ def parse(
         playersNames.append(player["username"])
         accuracies.append(player["accuracy"])
     
-    if verbose:print('Getting highest and lowest ranks')
+    if verbose:print('Converting global ranks to integer...')
+    for i in range(len(globalranks)):
+        globalranks[i] = int(globalranks[i])
+
+    if verbose:print('Getting highest and lowest global ranks')
     highest_rank = min(globalranks)
     if verbose:print(f'Highest rank: {highest_rank}')
     lowest_rank = max(globalranks)
@@ -206,20 +210,21 @@ def parse(
     if verbose:print('Comparing player scores')
     for i in range(len(scores)):
         if highest_score == scores[i]:
-            if verbose:print(f'Highest score belongs to player {i}')
-            hrplayer = i
-        if lowest_score == scores[i]:
-            if verbose:print(f'Lowest score belongs to player {i}')
-            lrplayer = i
+            hrplayer = players[i]["username"]
+            if verbose:print(f'Highest score belongs to player {hrplayer}')
+        elif lowest_score == scores[i]:
+            lrplayer = players[i]["username"]
+            if verbose:print(f'Lowest score belongs to player {lrplayer}')
+            
     
     if verbose:print('Comparing player global ranks')
     for i in range(len(globalranks)):
         if highest_rank == globalranks[i]:
-            if verbose:print(f'Highest rank belongs to player {i}')
-            hgrplayer = i
-        if lowest_rank == globalranks[i]:
-            if verbose:print(f'Lowest rank belongs to player {i}')
-            lgrplayer = i
+            hgrplayer = players[i]["username"]
+            if verbose:print(f'Highest rank belongs to player {hgrplayer}')
+        elif lowest_rank == globalranks[i]:
+            lgrplayer = players[i]["username"]
+            if verbose:print(f'Lowest rank belongs to player {lgrplayer}')
 
     for i in range(len(scores)):
         currentrank = total_players
@@ -356,12 +361,12 @@ def parse(
         </table>
         <br>
         <p>
-            Highest Program score: {str(int(highest_score))} ({str(players[hrplayer]["username"])})<br>
-            Lowest Program score: {str(int(lowest_score))} ({str(players[lrplayer]["username"])})
+            Highest Program score: {str(int(highest_score))} ({str(hrplayer)})<br>
+            Lowest Program score: {str(int(lowest_score))} ({str(lrplayer)})
         </p>
         <p>
-            Highest Global rank: {str(highest_rank)} ({str(players[hgrplayer]["username"])})<br>
-            Lowest Global rank: {str(lowest_rank)} ({str(players[lgrplayer]["username"])})
+            Highest Global rank: {str(highest_rank)} ({str(hgrplayer)})<br>
+            Lowest Global rank: {str(lowest_rank)} ({str(lgrplayer)})
         </p>
     </body>
 </html>''')
