@@ -11,6 +11,10 @@ Now you don't have to go through the hassle of trying to equally rank everyone a
 # How do I run it?
 First - obtain the `parser.py` file from the releases (or from here).
 
+> [!WARNING]
+> The minimal python version is 3.10.
+> You might also need to install `requests` and `shutil`.
+
 **If you're trying to do it locally:** Make a .json file with the data, use the [tutorial in the documentation](docs/player_data.md)
 **If you're trying to do it via osu! API:** Ensure you have `requests` installed, or else it won't work.
 

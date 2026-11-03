@@ -14,6 +14,7 @@ def parse(
     api_key: str = "none", 
     fetch_users = [], 
     fetch_cooldown: float = 2,
+    format_ranks: bool = False,
     clean_pycache: bool = True
 ):
     """
@@ -40,6 +41,9 @@ def parse(
     Used to avoid rate limits. 
     The value is in seconds, and determines the interval between fetching a user. 2 by default
     **Must be positive to work**
+
+    ## Format ranks
+    Decides whether ranks are "1", "2" or "1st", "2nd"
 
     ## Clean pycache
     Decides whether to clean the pycache directory that might appear.
@@ -127,6 +131,15 @@ def parse(
             return -1
 
     if verbose:print(f'Total players: {total_players}\nLast update: {last_update}')
+
+    def formatRank(rank):
+        rank = int(rank)
+        
+        match (rank % 10):
+            case 1: return "st"
+            case 2: return "nd"
+            case 3: return "rd"
+            case _: return "th"
 
     for i in range(total_players):
         player = players[i]
@@ -281,7 +294,7 @@ def parse(
 
             if html_structure == "none":
                 f.write(f'''<!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <title>Parsed osu! player data - {last_update}</title>
@@ -294,7 +307,11 @@ def parse(
                 <tr>
                     <th>Rank</th>
                     ''')
-                for i in range(len(ranks)): f.write(f'''<th>{ranks[i]}</th>
+                if format_ranks:
+                    for i in range(len(ranks)): f.write(f'''<th>{formatRank(ranks[i])}</th>
+                    ''')
+                else:
+                    for i in range(len(ranks)): f.write(f'''<th>{ranks[i]}</th>
                     ''')
                 f.write('''
                 </tr>
@@ -392,7 +409,8 @@ def parse(
 
                     for i in range(len(players)):
                         TEMP_G = TEMP_E
-                        TEMP_G = TEMP_G.replace("[rank]", str(ranks[i]))
+                        if format_ranks: TEMP_G = TEMP_G.replace("[rank]", str(formatRank(ranks[i])))
+                        else: TEMP_G = TEMP_G.replace("[rank]", str(ranks[i]))
                         TEMP_G = TEMP_G.replace("[username]", players[i]["username"])
                         TEMP_G = TEMP_G.replace("[globalrank]", str(globalranks[i]))
                         if use_accurate_score == False: scr = str(int(scores[i]))
@@ -401,7 +419,6 @@ def parse(
                         TEMP_G = TEMP_G.replace("[accuracy]", str(accuracies[i]))
                         player = players[i]
 
-                        
                         if ("count_rank_ssh" in player) == True: TEMP_G = TEMP_G.replace("[ranks_SSH]", str(player["count_rank_ssh"]))
                         else: TEMP_G = TEMP_G.replace("[ranks_SSH]", "0")
                         
@@ -516,6 +533,10 @@ Enter the cooldown between fetching. The value is float and is measured in secon
     if a.lower() == "y": accurate = True
     else: accurate = False
 
+    a = input("\nFormat ranks? (from \"1\" to \"1st\", e.t.c.) (y/n) ")
+    if a.lower() == "y": formatranks = True
+    else: formatranks = False
+
     a = input("\nClean pycache? (y/n) ")
     if a.lower() == "y": cleanpyc = True
     else: cleanpyc = False
@@ -529,5 +550,6 @@ Enter the cooldown between fetching. The value is float and is measured in secon
         api_key=key,
         fetch_users=fetch,
         fetch_cooldown=fetchwait,
+        format_ranks=formatranks,
         clean_pycache=cleanpyc
     )
