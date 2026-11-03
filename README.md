@@ -24,8 +24,8 @@ It parses the JSON with the data or fetches data using the osu! API, then genera
 ---
 
 # Got any questions?
-Look at the [documentation](docs/README.md) or open an issue!
-If you found any bug - open an issue. Please submit bugs that haven't been submitted yet.
+Look at the [documentation](docs/README.md) or open an issue! <br>
+If you found any bug - open an issue. Please be sure to submit bugs that haven't been submitted yet.
 
 ---
 
