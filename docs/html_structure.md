@@ -17,7 +17,6 @@ Template controls:
 
 Stats:
 - `[place]` - user's place
-- `[placeND]` - user's place with the "st", "nd" and e.t.c (e.g. "1st", "2nd")
 - `[username]` - player's username
 - `[ranks_SSH]`, `[ranks_SS]`, `[ranks_SH]`... - player's ranks
 - `[accuracy]` - player's accuracy4
