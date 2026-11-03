@@ -151,9 +151,28 @@ def parse(
         if ("count_rank_b" in player) == True: 
             score += 0.5 * (player["count_rank_b"])
             if verbose:print(f'Database contains B ranks')
+        else: b = 0
+
         if ("count_rank_c" in player) == True: 
             score += 0.1 * (player["count_rank_c"])
             if verbose:print(f'Database contains C ranks')
+        else: c = 0
+
+        if ("count_rank_d" in player) == False: d = 0
+
+        if (
+            ssh == 0 and 
+            ss == 0 and 
+            sh == 0 and 
+            s == 0 and 
+            a == 0 and 
+            b == 0 and 
+            c == 0
+        ) == True:
+            if verbose:print("Warning: No ranks that grant points were found.")
+            if d == 0:
+                if verbose:print("No valid ranks were found.")
+                return -1
 
         if int(player["pp_rank"]) < 1000000: 
             a = int((1000000 - int(player["pp_rank"])) / 100000)
@@ -358,13 +377,13 @@ def parse(
                 try:
                     TEMP_C = TEMP_B.index("[stats_start]")
                     TEMP_D = TEMP_B.index("[stats_end]")
-                    TEMP_E = []; TEMP_F = []
+                    TEMP_E = ""; TEMP_F = ""
 
-                    for i in range(len(TEMP_D - TEMP_C)): 
-                        TEMP_E.append(TEMP_B[TEMP_C + i])
+                    for i in range(TEMP_D - TEMP_C): 
+                        TEMP_E += (TEMP_B[TEMP_C + i] + "\n")
                     
-                    for i in range(len(TEMP_C - 1)): 
-                        TEMP_F.append(TEMP_B[i])
+                    for i in range(TEMP_C - 1): 
+                        TEMP_F += (TEMP_B[i]  + "\n")
 
                     for i in range(len(players)):
                         TEMP_G = TEMP_E
@@ -377,31 +396,33 @@ def parse(
                         TEMP_G = TEMP_G.replace("[accuracy]", str(accuracies[i]))
                         player = players[i]
 
-                        TEMP_G = TEMP_G.replace("[ssh]", str(int(player["count_rank_ssh"])))
-                        TEMP_G = TEMP_G.replace("[ss]", str(int(player["count_rank_ss"])))
-                        TEMP_G = TEMP_G.replace("[sh]", str(int(player["count_rank_sh"])))
-                        TEMP_G = TEMP_G.replace("[s]", str(int(player["count_rank_s"])))
-                        TEMP_G = TEMP_G.replace("[a]", str(int(player["count_rank_a"])))
-
-                        if ("count_rank_b" in player) == True: 
-                            TEMP_G = TEMP_G.replace("[b]", str(player["count_rank_b"]))
-                        else: 
-                            TEMP_G = TEMP_G.replace("[b]", "0")
                         
-                        if ("count_rank_c" in player) == True: 
-                            TEMP_G = TEMP_G.replace("[c]", str(player["count_rank_c"]))
-                        else: 
-                            TEMP_G = TEMP_G.replace("[c]", "0")
+                        if ("count_rank_ssh" in player) == True: TEMP_G = TEMP_G.replace("[ranks_SSH]", str(player["count_rank_ssh"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_SSH]", "0")
                         
-                        if ("count_rank_d" in player) == True: 
-                            TEMP_G = TEMP_G.replace("[d]", str(player["count_rank_d"]))
-                        else: 
-                            TEMP_G = TEMP_G.replace("[d]", "0")
+                        if ("count_rank_ss" in player) == True: TEMP_G = TEMP_G.replace("[ranks_SS]", str(player["count_rank_ss"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_SS]", "0")
+                        
+                        if ("count_rank_sh" in player) == True: TEMP_G = TEMP_G.replace("[ranks_SH]", str(player["count_rank_sh"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_SH]", "0")
+                        
+                        if ("count_rank_s" in player) == True: TEMP_G = TEMP_G.replace("[ranks_S]", str(player["count_rank_s"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_S]", "0")
+                        
+                        if ("count_rank_a" in player) == True: TEMP_G = TEMP_G.replace("[ranks_A]", str(player["count_rank_a"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_A]", "0")
 
-                        TEMP_G = TEMP_G.replace("[]", str(int(player[""])))
+                        if ("count_rank_b" in player) == True: TEMP_G = TEMP_G.replace("[ranks_B]", str(player["count_rank_b"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_B]", "0")
+                        
+                        if ("count_rank_c" in player) == True: TEMP_G = TEMP_G.replace("[ranks_C]", str(player["count_rank_c"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_C]", "0")
+                        
+                        if ("count_rank_d" in player) == True: TEMP_G = TEMP_G.replace("[ranks_D]", str(player["count_rank_d"]))
+                        else: TEMP_G = TEMP_G.replace("[ranks_D]", "0")
 
                         TEMP_G = TEMP_G.replace("[stats_start]", "")
-                        TEMP_G = TEMP_G.replace("[stats_end]", ""); TEMP_F.append(TEMP_G)
+                        TEMP_G = TEMP_G.replace("[stats_end]", ""); TEMP_F += (TEMP_G + "\n")
                     
                     for i in range(TEMP_D + 1, len(TEMP_B)): TEMP_F.append(TEMP_B[i])
 
@@ -423,7 +444,7 @@ def parse(
                 
                 try:
                     with open(file_name,"xr") as f:
-                        f.writelines(TEMP_F)
+                        f.write(TEMP_F)
                 except:
                     if verbose:print("An unknown error occured.")
                     return -1

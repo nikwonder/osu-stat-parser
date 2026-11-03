@@ -1,4 +1,4 @@
-<h1 align=center style="font-weight: bold;">osu-stat-parser</h1>
+<h1 align=center style="font-weight: 700;">osu-stat-parser</h1>
 <p align=center style="font-style: italic;">osu! player statistics parser using Python requests</p>
 
 ---
@@ -7,6 +7,7 @@
 Now you don't have to go through the hassle of trying to equally rank everyone and find out who's the best; it will do it for you! <br></p>
 
 ---
+
 # How do I run it?
 First - obtain the `parser.py` file from the releases (or from here).
 
@@ -16,10 +17,18 @@ First - obtain the `parser.py` file from the releases (or from here).
 Just use `parser.py` and you're good to go. The process is straightforward afterall.
 
 ---
+
 # What does it do?
 It parses the JSON with the data or fetches data using the osu! API, then generates a webpage containing a table where you and your friends are ranked.
 
 ---
+
+# Got any questions?
+Look at the [documentation](docs/README.md) or open an issue!
+If you found any bug - open an issue. Please submit bugs that haven't been submitted yet.
+
+---
+
 # How this works?
 It simply parses the JSON and increments your score based on the stats. Aaand, it also compares using the global rank, and your accuracy. 
 And, in case you shoved your api key into it, 
@@ -41,16 +50,3 @@ Ranks below A are unnecessary for the database, but adding them will give you a 
 | The global rank is less than 1 million: +1 point for every 100000 you're past | Your global rank is more than or equal to 1 million |
 
 As for accuracy, it uses your accuracy percent, divides it by 10, and the result is used as the multiplier.
-
----
-# Q&A
-Answering some questions that might pop in your head
-
-**Q:** Are you going to publish it as a package? <br>
-**A:** No. I see no reason to publish it as a package, as it isn't something that can be used massively.
-
-**Q:** How do I create my own JSON? <br>
-**A:** There's no wiki yet, so you can lean onto the included data.json and modify the way you want.
-
-**Q:** Are B, C or D ranks necessary in the JSON? <br>
-**A:** No, but they can help you count more accurately. At least one rank category is required, though. **F's don't count.**
