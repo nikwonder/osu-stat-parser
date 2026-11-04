@@ -2,5 +2,6 @@ parsed.html
 parsed*
 __pycache__
 __pycache__/*
-data.json
+data.*
 test.*
+data.json

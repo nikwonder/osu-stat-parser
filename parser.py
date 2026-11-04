@@ -167,10 +167,10 @@ def parse(
             if save_fetched_data:
                 try:
                     if verbose:print("Saving fetched data to file...")
-                    with open(fetched_data_file,"w") as f: 
-                        f.write(datatoparse)
-                except:
-                    if verbose:print("An unknown error occured.")
+                    with open(fetched_data_file,"wt") as f: 
+                        f.write(json.dumps(datatoparse))
+                except Exception as e:
+                    if verbose:print(f"An unknown error occured. {e}")
                     return -1
         except ImportError:
             if verbose:print("You likely don't have requests installed, or it wasn't found. Using local database...")
@@ -248,6 +248,7 @@ def parse(
             return rank
 
     def formatValues(value):
+        value = float(value)
         match trunk_mode:
             case 2: return round(value, use_accurate_values)
             case 1: return int(value)
