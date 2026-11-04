@@ -79,6 +79,8 @@ def parse(
     use_accurate_values: any = False,
     fetch_users = [], 
     fetch_cooldown: float = 2,
+    save_fetched_data: bool = False,
+    fetched_data_file: str = "data.json",
     format_ranks: bool = False,
     clean_pycache: bool = True
 ):
@@ -137,6 +139,7 @@ def parse(
         file = open(data)
         datatoparse = file.read()
         part1 = json.loads(datatoparse)
+        online = False
     else:
         if verbose:print(f'api_key was set. Attempting to fetch users from the list "fetch_users"...')
         try:
@@ -149,13 +152,27 @@ def parse(
                     time.sleep(fetch_cooldown)
                 
                 user = requests.get(get_user, params={"k":api_key, "u":fetch_users[i]})
-                if user.status_code == 200 and verbose: print(f"Fetched data for {fetch_users[i]}")
+                if user.status_code == 200: 
+                    if verbose: print(f"Fetched data for {fetch_users[i]}")
+                else:
+                    if verbose: print(f"Failed to fetch data for {fetch_users[i]}. Response code: {str(user.status_code)}")
                 datatoparse["players"].append(user.json()[0])
             
             part1 = datatoparse
+            online = True
+
+            if save_fetched_data:
+                try:
+                    if verbose:print("Saving fetched data to file...")
+                    with open(fetched_data_file,"w") as f: 
+                        f.write(datatoparse)
+                except:
+                    if verbose:print("An unknown error occured.")
+                    return -1
         except ImportError:
             if verbose:print("You likely don't have requests installed, or it wasn't found. Using local database...")
             
+            online = False
             if data != "none":
                 file = open(data)
                 datatoparse = file.read()
@@ -513,12 +530,18 @@ Enter the cooldown between fetching. The value is float and is measured in secon
         if fetchwait == "": fetchwait = 2
         else: fetchwait = float(fetchwait)
 
+        a = input("\nSave fetched data for future use? (y/n) ")
+        if a.lower() == "y": savefetched = True
+        else: savefetched = False
+
+        sfn = input("\nName for the data file (empty for default): ")
+        if sfn == "": sfn = "data.json" 
     else: 
         key = None; fetch = []; fetchwait = 2
         data_file = input("\nEnter the path to the .json file: ")
         if data_file == "": data_file = "data.json" 
 
-    fn = input("\nName for the .html file: ")
+    fn = input("\nName for the .html file (empty for default): ")
     if fn == "": fn = "parsed.html" 
 
     a = input("\nTrunkate values? (y/n) ")
@@ -542,9 +565,11 @@ Enter the cooldown between fetching. The value is float and is measured in secon
         file_name=fn,
         verbose=True,
         api_key=key,
+        use_accurate_values=accurate,
         fetch_users=fetch,
         fetch_cooldown=fetchwait,
-        use_accurate_values=accurate,
+        save_fetched_data=savefetched,
+        fetched_data_file=sfn,
         format_ranks=formatranks,
         clean_pycache=cleanpyc
     )
