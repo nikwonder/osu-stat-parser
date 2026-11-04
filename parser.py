@@ -3,12 +3,77 @@ import math
 import datetime
 import time
 
+default_html_structure = '''<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Parsed osu! data - [last_update]</title>
+        <link rel="stylesheet" type="text/css" href="[CSS]">
+    </head>
+    <body>
+        <p>Last update: [last_update]</p>
+
+        <table border="2px">
+            <tr>
+                <th>Rank</th>
+                <th>Username</th>
+                <th>Global rank</th>
+                <th>Program score</th>
+                <th>Rankings</th>
+                <th>Accuracy</th>
+            </tr>
+
+[stats_start]
+            <tr>
+                <th>[place]</th>
+                <td>[username]</td>
+                <td>[global_rank]</td>
+                <td>[program_score]</td>
+                <td>
+                    SSH: [ranks_SSH] <br>
+                    SS: [ranks_SS] <br>
+                    SH: [ranks_SH] <br>
+                    S: [ranks_S] <br>
+                    A: [ranks_A] <br>
+                    B: [ranks_B] <br>
+                    C: [ranks_C] <br>
+                    D: [ranks_D]
+                </td>
+                <td>[accuracy]</td>
+            </tr>
+[stats_end]
+
+        </table>
+
+        <br>
+        
+        <table border="2px">
+            <tr>
+                <th>Name</th>
+                <th>Highest</th>
+                <th>Lowest</th>
+            </tr>
+            <tr>
+                <td>Program score</td>
+                <td>[highest_program_score] ([highest_program_score_player])</td>
+                <td>[lowest_program_score] ([lowest_program_score_player])</td>
+            </tr>
+            <tr>
+                <td>Global rank</td>
+                <td>[highest_global_rank] ([highest_global_rank_player])</td>
+                <td>[lowest_global_rank] ([lowest_global_rank_player])</td>
+            </tr>
+        </table>
+    </body>
+</html>'''
+
 def parse(
     data: str = "data.json", 
     create_file: bool = True, 
     file_name: str = "parsed.html", 
-    html_structure: str = "none", 
-    css_file: str = "none", 
+    html_structure: str = "none",
+    html_structure_type: str = "text",
+    css_file: str = "none",
     use_accurate_score: bool = False, 
     verbose: bool = True, 
     api_key: str = "none", 
@@ -48,6 +113,8 @@ def parse(
     ## Clean pycache
     Decides whether to clean the pycache directory that might appear.
     """
+
+    if html_structure == "none": html_structure = default_html_structure
 
     if api_key==None or api_key.lower()=="none":
         if verbose:print(f'No api_key set. Using local database...')
@@ -96,7 +163,7 @@ def parse(
     total_players = len(players)
     if ("last_update" in part1) == True: last_update = part1["last_update"]
     else: last_update = 'Unknown (not set)'
-    scores = []; globalranks = []; playersNames = []; ranks = []; accuracies = []
+    scores = []; globalranks = []; ranks = []; accuracies = []
 
     def checkForMissing(part):
         if verbose:print('Checking for missing properties...')
@@ -123,7 +190,7 @@ def parse(
         ranks_count = 0
 
         for r in range(len(ranks)):
-            if (ranks[r] in player) == True: 
+            if ranks[r] in player: 
                 ranks_count += 1
 
         if ranks_count == 0:
@@ -147,45 +214,26 @@ def parse(
         score = 0; checkForMissing(player)
         if verbose:print(f'Calculating data for player {i}')
 
-        if ("count_rank_ssh" in player) == True: ssh = player['count_rank_ssh']
-        else: ssh = 0
-        if ("count_rank_ss" in player) == True: ss = player['count_rank_ss']
-        else: ss = 0
-        if ("count_rank_sh" in player) == True: sh = player['count_rank_sh']
-        else: sh = 0
-        if ("count_rank_s" in player) == True: s = player['count_rank_s']
-        else: s = 0
-        if ("count_rank_a" in player) == True: a = player['count_rank_a']
-        else: a = 0
+        rk = [
+            "count_rank_ssh", "count_rank_ss", "count_rank_sh",
+            "count_rank_s", "count_rank_a", "count_rank_b",
+            "count_rank_c", "count_rank_d"
+        ]
+        
+        player_ranks = {}
 
-        score += 10 * int(ssh); score += 8 * int(ss)
-        score += 6 * int(sh); score += 4 * int(s)
-        score += 2 * int(a)
-        if ("count_rank_b" in player) == True: 
-            score += 0.5 * (player["count_rank_b"])
-            if verbose:print(f'Database contains B ranks')
-        else: b = 0
+        for r in rk:
+            short_name = r.split("_")[-1]
+            print(short_name)
+            player_ranks[short_name] = player.get(r, 0)
 
-        if ("count_rank_c" in player) == True: 
-            score += 0.1 * (player["count_rank_c"])
-            if verbose:print(f'Database contains C ranks')
-        else: c = 0
-
-        if ("count_rank_d" in player) == False: d = 0
-
-        if (
-            ssh == 0 and 
-            ss == 0 and 
-            sh == 0 and 
-            s == 0 and 
-            a == 0 and 
-            b == 0 and 
-            c == 0
-        ) == True:
-            if verbose:print("Warning: No ranks that grant points were found.")
-            if d == 0:
-                if verbose:print("No valid ranks were found.")
-                return -1
+        score += 10 * int(player_ranks["ssh"])
+        score += 8 * int(player_ranks["ss"])
+        score += 6 * int(player_ranks["sh"])
+        score += 4 * int(player_ranks["s"])
+        score += 2 * int(player_ranks["a"])
+        score += 0.5 * int(player_ranks["b"])
+        score += 0.1 * int(player_ranks["c"])
 
         if int(player["pp_rank"]) < 1000000: 
             a = int((1000000 - int(player["pp_rank"])) / 100000)
@@ -201,7 +249,6 @@ def parse(
         if verbose:print(f'Total score for player {i}: {score}')
         scores.append(math.fabs(score))
         globalranks.append(player["pp_rank"])
-        playersNames.append(player["username"])
         accuracies.append(player["accuracy"])
     
     if verbose:print('Converting global ranks to integer...')
@@ -241,7 +288,7 @@ def parse(
 
     for i in range(len(scores)):
         currentrank = total_players
-        if verbose:print(f'Score {i} belongs to {playersNames[i]}')
+        if verbose:print(f'Score {i} belongs to {players[i]["username"]}')
         for a in range(len(scores)):
             if scores[i] > scores[a]:
                 if verbose:print(f'Score {i}({scores[i]}) is better than score {a}({scores[a]}), making the rank higher')
@@ -292,186 +339,107 @@ def parse(
         with open(file_name, mode) as f:
             if verbose:print(f'Creating file {file_name}')
 
-            if html_structure == "none":
-                f.write(f'''<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <title>Parsed osu! player data - {last_update}</title>
-        <link type="text/css" rel="stylesheet" href="{css_file}">
-    </head>
-    <body>
-        <p>Last update: {last_update}</p>
-        <table border="2px" style="padding:2px;">
-            <thead>
-                <tr>
-                    <th>Rank</th>
-                    ''')
-                if format_ranks:
-                    for i in range(len(ranks)): f.write(f'''<th>{formatRank(ranks[i])}</th>
-                    ''')
-                else:
-                    for i in range(len(ranks)): f.write(f'''<th>{ranks[i]}</th>
-                    ''')
-                f.write('''
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <th>Username</th>
-                    ''')
-                for i in range(total_players): f.write(f'''<td>{players[i]["username"]}</td>
-                    ''')
-                f.write('''
-                </tr>
-                <tr>
-                    <th>Global rank</th>
-                    ''')
-                for i in range(total_players): f.write(f'''<td>{globalranks[i]}</td>
-                    ''')
-                f.write('''
-                </tr>
-                <tr>
-                    <th>Program score</th>
-                    ''')
-                for i in range(total_players): 
+            try:
+                match html_structure_type:
+                    case "file": 
+                        temp_structure = open(html_structure, "rt")
+                        temp_structure_list = temp_structure.readlines()
+                    case "text":
+                        temp_structure = html_structure
+                        temp_structure_list = temp_structure.splitlines()
+            except:
+                if verbose: print("An unknown error occured")
+                return -1
+
+            try:
+                stats_start_index = temp_structure_list.index("[stats_start]")
+                stats_end_index = temp_structure_list.index("[stats_end]")
+                stats_template = ""; finished_file = ""
+
+                for i in range(stats_end_index - stats_start_index): 
+                    stats_template += (temp_structure_list[stats_start_index + i] + "\n")
+                    
+                for i in range(stats_start_index - 1): 
+                    finished_file += (temp_structure_list[i]  + "\n")
+
+                for i in range(len(players)):
+                    stats_finished = stats_template
+
+                    if format_ranks: stats_finished = stats_finished.replace("[place]", str(formatRank(ranks[i])))
+                    else: stats_finished = stats_finished.replace("[place]", str(ranks[i]))
+                    
+                    stats_finished = stats_finished.replace("[username]", players[i]["username"])
+                    stats_finished = stats_finished.replace("[global_rank]", str(globalranks[i]))
+                    
                     if use_accurate_score == False: scr = str(int(scores[i]))
                     else: scr = str(scores[i])
-                    f.write(f'''<td>{scr}</td>
-                    ''')
-                
-                f.write('''
-                </tr>
-                <tr>
-                    <th>Rankings</th>
-                    ''')
-                
-                for i in range(total_players):
+                    
+                    stats_finished = stats_finished.replace("[program_score]", str(scr))
+                    stats_finished = stats_finished.replace("[accuracy]", str(accuracies[i]))
                     player = players[i]
-                    print(player)
+
+
+                    # i am sorry in advance. i just don't know
+                    # HOLD UP I HAVE AN IDEA
+
+                    rks = [
+                        "count_rank_ssh", "count_rank_ss",
+                        "count_rank_sh", "count_rank_s",
+                        "count_rank_a", "count_rank_b",
+                        "count_rank_c", "count_rank_d"
+                    ]
+
+                    rank_names = ["SSH", "SS", "SH", "S", "A", "B", "C", "D"]
+
+                    for i in range(len(rks)):
+                        if rks[i] in player:
+                            stats_finished = stats_finished.replace(
+                                f"[ranks_{rank_names[i]}]", 
+                                str(player[rks[i]])
+                            )
+                        else:
+                            stats_finished = stats_finished.replace(
+                                f"[ranks_{rank_names[i]}]", 
+                                "0"
+                            )
+
+                    stats_finished = stats_finished.replace("[stats_start]", "")
+                    stats_finished = stats_finished.replace("[stats_end]", "")
+                    finished_file += (stats_finished + "\n")
                     
-                    f.write('''<td>
-                        ''')
-                    if ("count_rank_ssh" in player) == True: f.write(f'SSH: {player["count_rank_ssh"]}')
-                    if ("count_rank_ss" in player) == True: f.write(f'<br>SS: {player["count_rank_ss"]}')
-                    if ("count_rank_sh" in player) == True: f.write(f'<br>SH: {player["count_rank_sh"]}')
-                    if ("count_rank_s" in player) == True: f.write(f'<br>S: {player["count_rank_s"]}')
-                    if ("count_rank_a" in player) == True: f.write(f'<br>A: {player["count_rank_a"]}')
-                    if ("count_rank_b" in player) == True: f.write(f'<br>B: {player["count_rank_b"]}')
-                    if ("count_rank_c" in player) == True: f.write(f'<br>C: {player["count_rank_c"]}')
-                    if ("count_rank_d" in player) == True: f.write(f'<br>D: {player["count_rank_d"]}')
-                    f.write('''</td>
-                    ''')
+                for i in range(stats_end_index + 1, len(temp_structure_list)): 
+                    finished_file += temp_structure_list[i]
+
+                finished_file = finished_file.replace("[last_update]", str(last_update))
+
+                finished_file = finished_file.replace("[highest_program_score]", str(highest_score))
+                finished_file = finished_file.replace("[lowest_program_score]", str(lowest_score))
+                finished_file = finished_file.replace("[highest_global_rank]", str(highest_rank))
+                finished_file = finished_file.replace("[lowest_global_rank]", str(lowest_rank))
+
+                finished_file = finished_file.replace("[highest_program_score_player]", str(hrplayer))
+                finished_file = finished_file.replace("[lowest_program_score_player]", str(lrplayer))
+                finished_file = finished_file.replace("[highest_global_rank_player]", str(hgrplayer))
+                finished_file = finished_file.replace("[lowest_global_rank_player]", str(lgrplayer))
                 
-                f.write('''
-                </tr>
-                <tr>
-                    <th>Accuracies</th>
-                    ''')
-                for i in range(total_players):
-                    f.write(f'''<td>{accuracies[i]}</td>
-                    ''')
-                if verbose:print(f'Finishing file {file_name}')
-                f.write(f'''
-                </tr>
-            </tbody>
-        </table>
-        <br>
-        <p>
-            Highest Program score: {str(int(highest_score))} ({str(hrplayer)})<br>
-            Lowest Program score: {str(int(lowest_score))} ({str(lrplayer)})
-        </p>
-        <p>
-            Highest Global rank: {str(highest_rank)} ({str(hgrplayer)})<br>
-            Lowest Global rank: {str(lowest_rank)} ({str(lgrplayer)})
-        </p>
-    </body>
-</html>''')
-            else:
-                try:
-                    TEMP_A = open(html_structure, "rt")
-                except:
-                    if verbose: print("No file was found or not enough permissions. In worse case, it's an error you can't get under normal circumstances.")
-                    return -1
+            except Exception as e:
+                if verbose:print(f"Either not enough permissions, or a weird error occured. {e}")
+                return -1
                 
-                TEMP_B = TEMP_A.readlines()
+            try:
+                with open(file_name,mode) as f:
+                    f.write(finished_file)
+            except:
+                if verbose:print("An unknown error occured.")
+                return -1
 
-                try:
-                    TEMP_C = TEMP_B.index("[stats_start]")
-                    TEMP_D = TEMP_B.index("[stats_end]")
-                    TEMP_E = ""; TEMP_F = ""
-
-                    for i in range(TEMP_D - TEMP_C): 
-                        TEMP_E += (TEMP_B[TEMP_C + i] + "\n")
-                    
-                    for i in range(TEMP_C - 1): 
-                        TEMP_F += (TEMP_B[i]  + "\n")
-
-                    for i in range(len(players)):
-                        TEMP_G = TEMP_E
-                        if format_ranks: TEMP_G = TEMP_G.replace("[rank]", str(formatRank(ranks[i])))
-                        else: TEMP_G = TEMP_G.replace("[rank]", str(ranks[i]))
-                        TEMP_G = TEMP_G.replace("[username]", players[i]["username"])
-                        TEMP_G = TEMP_G.replace("[globalrank]", str(globalranks[i]))
-                        if use_accurate_score == False: scr = str(int(scores[i]))
-                        else: scr = str(scores[i])
-                        TEMP_G = TEMP_G.replace("[programscore]", scr)
-                        TEMP_G = TEMP_G.replace("[accuracy]", str(accuracies[i]))
-                        player = players[i]
-
-                        if ("count_rank_ssh" in player) == True: TEMP_G = TEMP_G.replace("[ranks_SSH]", str(player["count_rank_ssh"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_SSH]", "0")
-                        
-                        if ("count_rank_ss" in player) == True: TEMP_G = TEMP_G.replace("[ranks_SS]", str(player["count_rank_ss"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_SS]", "0")
-                        
-                        if ("count_rank_sh" in player) == True: TEMP_G = TEMP_G.replace("[ranks_SH]", str(player["count_rank_sh"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_SH]", "0")
-                        
-                        if ("count_rank_s" in player) == True: TEMP_G = TEMP_G.replace("[ranks_S]", str(player["count_rank_s"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_S]", "0")
-                        
-                        if ("count_rank_a" in player) == True: TEMP_G = TEMP_G.replace("[ranks_A]", str(player["count_rank_a"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_A]", "0")
-
-                        if ("count_rank_b" in player) == True: TEMP_G = TEMP_G.replace("[ranks_B]", str(player["count_rank_b"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_B]", "0")
-                        
-                        if ("count_rank_c" in player) == True: TEMP_G = TEMP_G.replace("[ranks_C]", str(player["count_rank_c"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_C]", "0")
-                        
-                        if ("count_rank_d" in player) == True: TEMP_G = TEMP_G.replace("[ranks_D]", str(player["count_rank_d"]))
-                        else: TEMP_G = TEMP_G.replace("[ranks_D]", "0")
-
-                        TEMP_G = TEMP_G.replace("[stats_start]", "")
-                        TEMP_G = TEMP_G.replace("[stats_end]", ""); TEMP_F += (TEMP_G + "\n")
-                    
-                    for i in range(TEMP_D + 1, len(TEMP_B)): TEMP_F.append(TEMP_B[i])
-
-                    TEMP_F = TEMP_F.replace("[highest_program_score]",highest_score)
-                    TEMP_F = TEMP_F.replace("[lowest_program_score]",lowest_score)
-                    TEMP_F = TEMP_F.replace("[highest_global_rank]",highest_rank)
-                    TEMP_F = TEMP_F.replace("[lowest_global_rank]",lowest_rank)
-
-                    TEMP_F = TEMP_F.replace("[highest_program_score_player]",hrplayer)
-                    TEMP_F = TEMP_F.replace("[lowest_program_score_player]",lrplayer)
-                    TEMP_F = TEMP_F.replace("[highest_global_rank_player]",hgrplayer)
-                    TEMP_F = TEMP_F.replace("[lowest_global_rank_player]",lgrplayer)
-                except ValueError:
-                    if verbose:print("Invalid HTML structure! Please refer to the FAQ for making your own HTML structure.")
-                    return -1
-                except:
-                    if verbose:print("Either not enough permissions, or a weird error occured.")
-                    return -1
-                
-                try:
-                    with open(file_name,"xr") as f:
-                        f.write(TEMP_F)
-                except:
-                    if verbose:print("An unknown error occured.")
-                    return -1
-
-                del TEMP_A, TEMP_B, TEMP_C, TEMP_D, TEMP_E, TEMP_F, TEMP_G                
+            del temp_structure
+            del temp_structure_list
+            del stats_start_index
+            del stats_end_index
+            del stats_template
+            del finished_file
+            del stats_finished                
     
     if create_file == True:
         try:
@@ -522,7 +490,7 @@ Enter the cooldown between fetching. The value is float and is measured in secon
         else: fetchwait = float(fetchwait)
 
     else: 
-        key = None; fetch = []
+        key = None; fetch = []; fetchwait = 2
         data_file = input("\nEnter the path to the .json file: ")
         if data_file == "": data_file = "data.json" 
 

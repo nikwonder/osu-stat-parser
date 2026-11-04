@@ -19,7 +19,8 @@ Stats:
 - `[place]` - user's place
 - `[username]` - player's username
 - `[ranks_SSH]`, `[ranks_SS]`, `[ranks_SH]`... - player's ranks
-- `[accuracy]` - player's accuracy4
+- `[accuracy]` - player's accuracy
+- `[global_rank]` - player's global rank
 - `[program_score]` - player's program score
 - `[highest_program_score]` - highest program score amongst players
 - `[lowest_program_score]` - lowest program score amongst players
@@ -42,11 +43,11 @@ Stats:
     <body>
         <p>JSON used: [JSON]</p>
 
-        [stats_start]
+[stats_start]
         <h1>[place] - [username]</h1>
         <p>[ranks_SSH] SSH, [ranks_SS] SS, [ranks_SH] SH, [ranks_S] S, [ranks_A] A, [ranks_B] B, [ranks_C] C, [ranks_D] D</p>
         <p>[program_score]</p>
-        [stats_end]
+[stats_end]
     </body>
 </html>
 ```
