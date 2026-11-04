@@ -74,9 +74,9 @@ def parse(
     html_structure: str = "none",
     html_structure_type: str = "text",
     css_file: str = "none",
-    use_accurate_score: bool = False, 
     verbose: bool = True, 
     api_key: str = "none", 
+    use_accurate_values: any = False,
     fetch_users = [], 
     fetch_cooldown: float = 2,
     format_ranks: bool = False,
@@ -99,6 +99,11 @@ def parse(
     ## API key
     osu!'s legacy API key. Unnecessary if you're using a .json file.
 
+    ## Use accurate values
+    Can be an integer or a boolean.
+    Setting it to boolean determines whether values are entirely rounded (e.g. setting it to True would change "99.7846233" to "99")
+    Setting it to integer determines how much it trunkates (e.g. setting it to 2 would change "99.784233" to "99.78")
+
     ## Fetch users
     Can only be used if the API key is set. Otherwise, it does nothing
 
@@ -115,6 +120,17 @@ def parse(
     """
 
     if html_structure == "none": html_structure = default_html_structure
+    match type(use_accurate_values):
+        case float: 
+            use_accurate_values = int(use_accurate_values)
+            trunk_mode = 2
+        case int: trunk_mode = 2
+        case bool: 
+            if use_accurate_values: trunk_mode = 1 
+            else: trunk_mode = 0
+        case _: 
+            print("Invalid type!")
+            return -1
 
     if api_key==None or api_key.lower()=="none":
         if verbose:print(f'No api_key set. Using local database...')
@@ -200,13 +216,22 @@ def parse(
     if verbose:print(f'Total players: {total_players}\nLast update: {last_update}')
 
     def formatRank(rank):
-        rank = int(rank)
-        
-        match (rank % 10):
-            case 1: return (str(rank) + "st")
-            case 2: return (str(rank) + "nd")
-            case 3: return (str(rank) + "rd")
-            case _: return (str(rank) + "th")
+        if format_ranks:
+            rank = int(rank)
+            
+            match (rank % 10):
+                case 1: return (str(rank) + "st")
+                case 2: return (str(rank) + "nd")
+                case 3: return (str(rank) + "rd")
+                case _: return (str(rank) + "th")
+        else:
+            return rank
+
+    def formatValues(value):
+        match trunk_mode:
+            case 2: return round(value, use_accurate_values)
+            case 1: return int(value)
+            case _: return value
 
     for i in range(total_players):
         player = players[i]
@@ -365,8 +390,7 @@ def parse(
                 for i in range(len(players)):
                     stats_finished = stats_template
 
-                    if format_ranks: stats_finished = stats_finished.replace("[place]", str(formatRank(ranks[i])))
-                    else: stats_finished = stats_finished.replace("[place]", str(ranks[i]))
+                    stats_finished = stats_finished.replace("[place]", str(formatRank(ranks[i])))
                     
                     stats_finished = stats_finished.replace("[username]", players[i]["username"])
                     stats_finished = stats_finished.replace("[global_rank]", str(globalranks[i]))
@@ -374,8 +398,8 @@ def parse(
                     if use_accurate_score == False: scr = str(int(scores[i]))
                     else: scr = str(scores[i])
                     
-                    stats_finished = stats_finished.replace("[program_score]", str(scr))
-                    stats_finished = stats_finished.replace("[accuracy]", str(accuracies[i]))
+                    stats_finished = stats_finished.replace("[program_score]", str(formatValues(scr)))
+                    stats_finished = stats_finished.replace("[accuracy]", str(formatValues(accuracies[i])))
                     player = players[i]
 
 
@@ -412,8 +436,8 @@ def parse(
 
                 finished_file = finished_file.replace("[last_update]", str(last_update))
 
-                finished_file = finished_file.replace("[highest_program_score]", str(highest_score))
-                finished_file = finished_file.replace("[lowest_program_score]", str(lowest_score))
+                finished_file = finished_file.replace("[highest_program_score]", str(formatValues(highest_score)))
+                finished_file = finished_file.replace("[lowest_program_score]", str(formatValues(lowest_score)))
                 finished_file = finished_file.replace("[highest_global_rank]", str(highest_rank))
                 finished_file = finished_file.replace("[lowest_global_rank]", str(lowest_rank))
 
@@ -497,8 +521,11 @@ Enter the cooldown between fetching. The value is float and is measured in secon
     fn = input("\nName for the .html file: ")
     if fn == "": fn = "parsed.html" 
 
-    a = input("\nUse accurate program score? (y/n) ")
-    if a.lower() == "y": accurate = True
+    a = input("\nTrunkate values? (y/n) ")
+    if a.lower() == "y": 
+        a = input("\nHow much? (0 for full trunkate) ")
+        if a.lower() == "0": accurate = True
+        else: accurate = int(a)
     else: accurate = False
 
     a = input("\nFormat ranks? (from \"1\" to \"1st\", e.t.c.) (y/n) ")
@@ -513,11 +540,11 @@ Enter the cooldown between fetching. The value is float and is measured in secon
         data=data_file,
         create_file=True,
         file_name=fn,
-        use_accurate_score=accurate,
         verbose=True,
         api_key=key,
         fetch_users=fetch,
         fetch_cooldown=fetchwait,
+        use_accurate_values=accurate,
         format_ranks=formatranks,
         clean_pycache=cleanpyc
     )
