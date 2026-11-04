@@ -137,9 +137,9 @@ def parse(
         
         match (rank % 10):
             case 1: return (str(rank) + "st")
-            case 2: return (str(rank) + "st")
-            case 3: return (str(rank) + "st")
-            case _: return (str(rank) + "st")
+            case 2: return (str(rank) + "nd")
+            case 3: return (str(rank) + "rd")
+            case _: return (str(rank) + "th")
 
     for i in range(total_players):
         player = players[i]
