@@ -122,12 +122,15 @@ def parse(
     """
 
     if html_structure == "none": html_structure = default_html_structure
-    match type(use_accurate_values):
-        case float: 
+    print(use_accurate_values)
+    print(type(use_accurate_values))
+    print(type(use_accurate_values) == int)
+    match use_accurate_values:
+        case float(): 
             use_accurate_values = int(use_accurate_values)
             trunk_mode = 2
-        case int: trunk_mode = 2
-        case bool: 
+        case int(): trunk_mode = 2
+        case bool(): 
             if use_accurate_values: trunk_mode = 1 
             else: trunk_mode = 0
         case _: 
@@ -408,20 +411,12 @@ def parse(
                     stats_finished = stats_template
 
                     stats_finished = stats_finished.replace("[place]", str(formatRank(ranks[i])))
-                    
                     stats_finished = stats_finished.replace("[username]", players[i]["username"])
                     stats_finished = stats_finished.replace("[global_rank]", str(globalranks[i]))
-                    
-                    if use_accurate_score == False: scr = str(int(scores[i]))
-                    else: scr = str(scores[i])
-                    
-                    stats_finished = stats_finished.replace("[program_score]", str(formatValues(scr)))
+                    stats_finished = stats_finished.replace("[program_score]", str(formatValues(scores[i])))
                     stats_finished = stats_finished.replace("[accuracy]", str(formatValues(accuracies[i])))
+
                     player = players[i]
-
-
-                    # i am sorry in advance. i just don't know
-                    # HOLD UP I HAVE AN IDEA
 
                     rks = [
                         "count_rank_ssh", "count_rank_ss",
@@ -537,7 +532,7 @@ Enter the cooldown between fetching. The value is float and is measured in secon
         sfn = input("\nName for the data file (empty for default): ")
         if sfn == "": sfn = "data.json" 
     else: 
-        key = None; fetch = []; fetchwait = 2
+        key = None; fetch = []; fetchwait = 2; savefetched = False; sfn = ""
         data_file = input("\nEnter the path to the .json file: ")
         if data_file == "": data_file = "data.json" 
 
