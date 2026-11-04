@@ -66,7 +66,7 @@ def parse(
                     time.sleep(fetch_cooldown)
                 
                 user = requests.get(get_user, params={"k":api_key, "u":fetch_users[i]})
-                print(user.json)
+                if user.status_code == 200 and verbose: print(f"Fetched data for {fetch_users[i]}")
                 datatoparse["players"].append(user.json()[0])
             
             part1 = datatoparse
@@ -136,10 +136,10 @@ def parse(
         rank = int(rank)
         
         match (rank % 10):
-            case 1: return "st"
-            case 2: return "nd"
-            case 3: return "rd"
-            case _: return "th"
+            case 1: return (str(rank) + "st")
+            case 2: return (str(rank) + "st")
+            case 3: return (str(rank) + "st")
+            case _: return (str(rank) + "st")
 
     for i in range(total_players):
         player = players[i]
