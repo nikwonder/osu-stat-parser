@@ -1,5 +1,5 @@
 <h1 align=center style="font-weight: 700;">osu-stat-parser</h1>
-<p align=center style="font-style: italic;">osu! player statistics parser using Python requests</p>
+<p align=center style="font-style: italic;">osu! player statistics parser using Python</p>
 
 ---
 
