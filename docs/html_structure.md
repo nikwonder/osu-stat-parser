@@ -9,19 +9,34 @@ Files:
 Date:
 - `[DATE]` - creation date
 - `[DATE_TIME]` - creation date and time
-- `[last_update]` - date (and time likely) when the data was last updated
+- `[last_update]` - date (w/ or w/out time) when the data was last updated
 
 Template controls:
 - `[stats_start]` - start of the template
 - `[stats_end]` - end of the template
 
+Information (if provided):
+- `[username]` - player's username **(required)**
+- `[user_id]` - player's user id
+- `[country]` - player's country
+- `[play_count]` - player's play count
+- `[join_date]` - player's join date
+- `[total_time_played]` - player's total play time
+- `[total_seconds_played]` - player's total play time in seconds
+
 Stats:
 - `[place]` - user's place
-- `[username]` - player's username
 - `[ranks_SSH]`, `[ranks_SS]`, `[ranks_SH]`... - player's ranks
 - `[accuracy]` - player's accuracy
 - `[global_rank]` - player's global rank
+- `[country_rank]` - player's country rank *(if provided)*
 - `[program_score]` - player's program score
+- `[pp]` - player's performance points *(if provided)*
+- `[count_300]` - player's amount of hits that granted 300 points
+- `[count_100]` - player's amount of hits that granted 100 points
+- `[count_50]` - player's amount of hits that granted 50 points
+
+Highest/Lowest:
 - `[highest_program_score]` - highest program score amongst players
 - `[lowest_program_score]` - lowest program score amongst players
 - `[highest_global_rank]` - highest global rank amongst players

@@ -40,17 +40,23 @@ Ranks below A are unnecessary for the database, but adding them will give you a 
 
 | Rank            | Added |
 |---|---|
-| SSH (Silver SS) | 10    |
-| SS              | 8     |
-| SH (Silver S)   | 6     |
-| S               | 4     |
-| A               | 2     |
+| SSH (Silver SS) | 5     |
+| SS              | 4     |
+| SH (Silver S)   | 3     |
+| S               | 2     |
+| A               | 1     |
 | B               | 0.5   |
 | C               | 0.1   |
 | D / F           | 0     |
+
+| Hit | Added  |
+|---|---|
+| 300 | 0.0015 |
+| 100 | 0.001  |
+| 50  | 0.0005 |
 
 | You get points | No points |
 |---|---|
 | The global rank is less than 1 million: +1 point for every 100000 you're past | Your global rank is more than or equal to 1 million |
 
-As for accuracy, it uses your accuracy percent, divides it by 10, and the result is used as the multiplier.
+Then, it divides your accuracy by 100 and adds the performance points divided by 100 to it, and uses it as a multiplier for your score

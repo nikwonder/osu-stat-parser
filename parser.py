@@ -2,25 +2,50 @@ import json
 import math
 import datetime
 import time
+from datetime import datetime as dt
 
 default_html_structure = '''<!DOCTYPE html>
 <html>
     <head>
         <meta charset="UTF-8">
         <title>Parsed osu! data - [last_update]</title>
-        <link rel="stylesheet" type="text/css" href="[CSS]">
+        <style>
+            body {
+                font-family: sans-serif;
+            }
+
+            p {
+                font-style: italic;
+                padding: 5px;
+            }
+
+            td,th {
+                border: 2px solid #000;
+                text-align: left;
+                padding: 5px;
+            }
+
+            th {
+                background: #f2f2f2;
+                font-weight: 700;
+            }
+        </style>
     </head>
     <body>
         <p>Last update: [last_update]</p>
 
-        <table border="2px">
+        <table>
             <tr>
                 <th>Rank</th>
                 <th>Username</th>
                 <th>Global rank</th>
+                <th>Country rank</th>
                 <th>Program score</th>
                 <th>Rankings</th>
+                <th>PP</th>
                 <th>Accuracy</th>
+                <th>Hits</th>
+                <th>Extra info</th>
             </tr>
 
 [stats_start]
@@ -28,6 +53,7 @@ default_html_structure = '''<!DOCTYPE html>
                 <th>[place]</th>
                 <td>[username]</td>
                 <td>[global_rank]</td>
+                <td>[country_rank]</td>
                 <td>[program_score]</td>
                 <td>
                     SSH: [ranks_SSH] <br>
@@ -39,7 +65,20 @@ default_html_structure = '''<!DOCTYPE html>
                     C: [ranks_C] <br>
                     D: [ranks_D]
                 </td>
+                <td>[pp]</td>
                 <td>[accuracy]</td>
+                <td>
+                    300: [count_300] <br>
+                    100: [count_100] <br>
+                    50: [count_50]
+                </td>
+                <td>
+                    Country - [country] <br>
+                    Play count - [play_count] <br>
+                    Total played - [total_time_played] <br>
+                    Join date - [join_date] <br>
+                    User ID - [user_id]
+                </td>
             </tr>
 [stats_end]
 
@@ -47,7 +86,7 @@ default_html_structure = '''<!DOCTYPE html>
 
         <br>
         
-        <table border="2px">
+        <table>
             <tr>
                 <th>Name</th>
                 <th>Highest</th>
@@ -67,150 +106,37 @@ default_html_structure = '''<!DOCTYPE html>
     </body>
 </html>'''
 
-def parse(
-    data: str = "data.json", 
-    create_file: bool = True, 
-    file_name: str = "parsed.html", 
-    html_structure: str = "none",
-    html_structure_type: str = "text",
-    css_file: str = "none",
+def validate_data(
+    data:dict,
     verbose: bool = True, 
-    api_key: str = "none", 
-    use_accurate_values: any = False,
-    fetch_users = [], 
-    fetch_cooldown: float = 2,
-    save_fetched_data: bool = False,
-    fetched_data_file: str = "data.json",
-    format_ranks: bool = False,
-    clean_pycache: bool = True
+    verbose_errors: bool = True,
 ):
     """
-    Parses the given information and ranks it.
+    Validates data
 
-    ## Data
-    .json file with the player data. Unnecessary if you're using the API.
-
-    ## Create file, file name, HTML structure CSS file & accurate score
-    Decides whether to create the file, how to name it, which .html file use as a structure, which style file to use and whether to use exact program score instead of the rounded one.
-    **HTML structure** is the path to the .html file with the structure from the FAQ.
-    **CSS file** is the path to the .css file with the styles given. Unnecessary with a custom HTML structure, but can be still used.
-
-    ## Verbose
-    Decides whether logs occur or not.
-
-    ## API key
-    osu!'s legacy API key. Unnecessary if you're using a .json file.
-
-    ## Use accurate values
-    Can be an integer or a boolean.
-    Setting it to boolean determines whether values are entirely rounded (e.g. setting it to True would change "99.7846233" to "99")
-    Setting it to integer determines how much it trunkates (e.g. setting it to 2 would change "99.784233" to "99.78")
-
-    ## Fetch users
-    Can only be used if the API key is set. Otherwise, it does nothing
-
-    ## Fetch cooldown
-    Used to avoid rate limits. 
-    The value is in seconds, and determines the interval between fetching a user. 2 by default
-    **Must be positive to work**
-
-    ## Format ranks
-    Decides whether ranks are "1", "2" or "1st", "2nd"
-
-    ## Clean pycache
-    Decides whether to clean the pycache directory that might appear.
+    **Arguments:**
+    - data: dictionary with the data
+    - verbose: Decides whether general logs occur.
+    - verbose_errors: Decides whether error logs occur.
     """
 
-    if html_structure == "none": html_structure = default_html_structure
-    print(use_accurate_values)
-    print(type(use_accurate_values))
-    print(type(use_accurate_values) == int)
-    match use_accurate_values:
-        case float(): 
-            use_accurate_values = int(use_accurate_values)
-            trunk_mode = 2
-        case int(): trunk_mode = 2
-        case bool(): 
-            if use_accurate_values: trunk_mode = 1 
-            else: trunk_mode = 0
-        case _: 
-            print("Invalid type!")
-            return -1
-
-    if api_key==None or api_key.lower()=="none":
-        if verbose:print(f'No api_key set. Using local database...')
-        file = open(data)
-        datatoparse = file.read()
-        part1 = json.loads(datatoparse)
-        online = False
-    else:
-        if verbose:print(f'api_key was set. Attempting to fetch users from the list "fetch_users"...')
-        try:
-            import requests; get_user = "https://osu.ppy.sh/api/get_user"
-            datatoparse = { "last_update": str(datetime.date.today()), "players": [] }
-
-            for i in range(len(fetch_users)):
-                if fetch_cooldown > 0:
-                    print(f"Waiting {fetch_cooldown} seconds...")
-                    time.sleep(fetch_cooldown)
-                
-                user = requests.get(get_user, params={"k":api_key, "u":fetch_users[i]})
-                if user.status_code == 200: 
-                    if verbose: print(f"Fetched data for {fetch_users[i]}")
-                else:
-                    if verbose: print(f"Failed to fetch data for {fetch_users[i]}. Response code: {str(user.status_code)}")
-                datatoparse["players"].append(user.json()[0])
-            
-            part1 = datatoparse
-            online = True
-
-            if save_fetched_data:
-                try:
-                    if verbose:print("Saving fetched data to file...")
-                    with open(fetched_data_file,"wt") as f: 
-                        f.write(json.dumps(datatoparse))
-                except Exception as e:
-                    if verbose:print(f"An unknown error occured. {e}")
-                    return -1
-        except ImportError:
-            if verbose:print("You likely don't have requests installed, or it wasn't found. Using local database...")
-            
-            online = False
-            if data != "none":
-                file = open(data)
-                datatoparse = file.read()
-                part1 = json.loads(datatoparse)
-            else:
-                if verbose:print("No local database was provided!")
-                return -1
-            
-        except Exception as e:
-            if verbose:print(f"An unknown error occured while trying to fetch data: {e}")
-            return -1
-
-    required = ["accuracy", "pp_rank", "username"]; 
-    if verbose:print(f'Data to parse: "{part1}"')
-
-    if ("players" in part1)==False:
-        if verbose:print("You're either using an invalid database or your database isn't using the right property names. Please ensure you have a valid player list.")
-        return -1
+    searchall = ("players" in data)
+    required = ["username"]
+    if verbose:print('Checking for missing properties...')
     
-    players = part1["players"]
-    total_players = len(players)
-    if ("last_update" in part1) == True: last_update = part1["last_update"]
-    else: last_update = 'Unknown (not set)'
-    scores = []; globalranks = []; ranks = []; accuracies = []
+    match searchall:
+        case True: 
+            players = len(data["players"])
+            if verbose:print('Full database provided, validating each player')
+        case _: 
+            players = 1
+            if verbose:print('Player data provided')
 
-    def checkForMissing(part):
-        if verbose:print('Checking for missing properties...')
-
-        missing_count = 0
-        for i in range(len(required)): 
-            if (required[i] in part) == False: missing_count += 1
-        
-        if missing_count > 0:
-            if verbose:print(f'Not enough properties, missing {missing_count} properties')
-            return -1
+    missing_count = 0
+    
+    for a in range(players):
+        for i in required: 
+            if (i in data) == False: missing_count += 1
 
         ranks = [
             "count_rank_ssh",
@@ -225,39 +151,318 @@ def parse(
 
         ranks_count = 0
 
-        for r in range(len(ranks)):
-            if ranks[r] in player: 
+        for r in ranks:
+            if r in data: 
                 ranks_count += 1
 
-        if ranks_count == 0:
-            if verbose:print("You need to have at least one rank category.")
-            return -1
+        if ranks_count == 0: missing_count += 1
+        if missing_count > 0: raise KeyError(f'A player or more are missing {missing_count} properties')
 
-    if verbose:print(f'Total players: {total_players}\nLast update: {last_update}')
+def formatRank(value,format_ranks:bool=False):
+    """
+    Formats ranks
 
-    def formatRank(rank):
-        if format_ranks:
-            rank = int(rank)
-            
-            match (rank % 10):
-                case 1: return (str(rank) + "st")
-                case 2: return (str(rank) + "nd")
-                case 3: return (str(rank) + "rd")
-                case _: return (str(rank) + "th")
+    **Arguments:**
+    - value: value to format
+    - format_ranks: internal boolean to avoid making 100 thousand if-elses. If set to false, simply returns the value
+    """
+    if format_ranks:
+        value = int(value)
+        if (value % 100) < 10 and (value % 100) > 20:
+            match (value % 10):
+                case 1: return (str(value) + "st")
+                case 2: return (str(value) + "nd")
+                case 3: return (str(value) + "rd")
+                case _: return (str(value) + "th")
+        else: return (str(value) + "th")
+    else: return value
+
+
+def formatValues(value,trunk_mode:bool,rounding:int):
+    """
+    Formats the values accordingly
+
+    **Arguments:**
+    - value: value to format
+    - trunk_mode: trunkating mode. 1 = round to rounding, 2 = cut off to integer, anything else = just return the value
+    - rounding: Determines how much to round. Only works when trunkating mode is set to 1
+    """
+
+    try: value = float(value)
+    except: return value
+
+    match trunk_mode:
+        case 2: return round(float(value), rounding)
+        case 1: return int(value)
+        case _: return value
+
+
+def formatTime(seconds):
+    """
+    Formats time from seconds
+
+    **Arguments:**
+    - seconds: amount of seconds to format
+    """
+    seconds = int(seconds)
+    mins = int(seconds / 60); seconds -= mins * 60
+    hrs = int(mins / 60); mins -= hrs * 60
+    days = int(hrs / 24); hrs -= days * 24
+    mths = int(days / 30); mths -= days * 30
+
+    result = ""
+    if mths > 0: 
+        if mths % 10 == 1 and (mths > 20 or mths < 10): result += f"{mths} month "
+        else: result += f"{mths} months "
+    if days > 0: 
+        if days % 10 == 1 and (days > 20 or days < 10): result += f"{days} day "
+        else: result += f"{days} days "
+    if hrs > 0: 
+        if hrs % 10 == 1 and (hrs > 20 or hrs < 10): result += f"{hrs} hour "
+        else: result += f"{hrs} hours "
+    if mins > 0: 
+        if mins % 10 == 1 and (mins > 20 or mins < 10): result += f"{mins} minute "
+        else: result += f"{mins} minutes "
+    if seconds > 0: 
+        if seconds % 10 == 1 and (seconds > 20 or seconds < 10): result += f"{seconds} second"
+        else: result += f"{seconds} seconds"
+
+    return result
+
+def generate_html_report(
+    data:dict,
+    file_name:str,
+    html_structure:str,
+    html_structure_type:str="text",
+    css_file:str="none",
+    mode:str="xt",
+    use_accurate_values: any = False,
+    format_ranks: bool = False,
+    verbose: bool = True, 
+    verbose_errors: bool = True
+):
+    """
+    **Arguments:**
+    - accurate_values: Can be an integer or a boolean. Setting it to boolean determines whether values are entirely rounded (e.g. setting it to True would change "99.7846233" to "99"). Setting it to integer determines how much it trunkates (e.g. setting it to 2 would change "99.784233" to "99.78")
+    - format_ranks: Decides whether ranks are "1", "2" or "1st", "2nd"
+    - verbose: Decides whether general logs occur.
+    - verbose_errors: Decides whether error logs occur.
+    """
+
+    match use_accurate_values:
+        case float(): 
+            use_accurate_values = int(use_accurate_values)
+            trunk_mode = 2
+        case int(): trunk_mode = 2
+        case bool(): 
+            if use_accurate_values: trunk_mode = 1 
+            else: trunk_mode = 0
+        case _: 
+            if verbose_errors:print("Invalid type!")
+            return -1 
+
+    players = data["players"]
+    highest = data["highest"]
+    lowest = data["lowest"]
+
+    highest_score = highest["program_score"]
+    lowest_score = lowest["program_score"]
+    highest_rank = highest["global_rank"]
+    lowest_rank = lowest["global_rank"]
+
+    with open(file_name, mode) as f:
+        if verbose:print(f'Creating file {file_name}')
+
+        match html_structure_type:
+            case "file": 
+                temp_structure = open(html_structure, "rt")
+                temp_structure_list = temp_structure.readlines()
+            case "text":
+                temp_structure = html_structure
+                temp_structure_list = temp_structure.splitlines()
+
+        stats_start_index = temp_structure_list.index("[stats_start]")
+        stats_end_index = temp_structure_list.index("[stats_end]")
+        stats_template = ""; finished_file = ""
+
+        for i in range(stats_end_index - stats_start_index): 
+            stats_template += (temp_structure_list[stats_start_index + i] + "\n")
+                    
+        for i in range(stats_start_index - 1): 
+            finished_file += (temp_structure_list[i]  + "\n")
+
+        for i in range(len(players)):
+            stats_finished = stats_template
+            player = players[i]
+
+            stats_finished = stats_finished.replace("[place]", str(formatRank(player["rank"],format_ranks=format_ranks)))
+            stats_finished = stats_finished.replace("[username]", player["username"])
+            stats_finished = stats_finished.replace("[global_rank]", str(player["pp_rank"]))
+            stats_finished = stats_finished.replace("[program_score]", str(formatValues(player["program_score"],trunk_mode,use_accurate_values)))
+            stats_finished = stats_finished.replace("[accuracy]", str(formatValues(player["accuracy"],trunk_mode,use_accurate_values)))
+
+            rks = [
+                "count_rank_ssh", "count_rank_ss",
+                "count_rank_sh", "count_rank_s",
+                "count_rank_a", "count_rank_b",
+                "count_rank_c", "count_rank_d"
+            ]
+
+            rank_names = ["SSH", "SS", "SH", "S", "A", "B", "C", "D"]
+
+            for i in range(len(rks)):
+                if rks[i] in player:
+                    stats_finished = stats_finished.replace(
+                        f"[ranks_{rank_names[i]}]", 
+                        str(player[rks[i]])
+                    )
+                else:
+                    stats_finished = stats_finished.replace(
+                        f"[ranks_{rank_names[i]}]", 
+                        "0"
+                    )
+
+            stats_finished = stats_finished.replace("[country]", player.get("country","Unknown"))
+            stats_finished = stats_finished.replace("[user_id]", player.get("user_id","Unknown"))
+            stats_finished = stats_finished.replace("[play_count]", player.get("playcount","Unknown"))
+            stats_finished = stats_finished.replace("[join_date]", player.get("join_date","Unknown"))
+            stats_finished = stats_finished.replace("[country_rank]", player.get("pp_country_rank","Unknown"))
+
+            stats_finished = stats_finished.replace("[count_300]", player.get("count300","Unknown"))
+            stats_finished = stats_finished.replace("[count_100]", player.get("count100","Unknown"))
+            stats_finished = stats_finished.replace("[count_50]", player.get("count50","Unknown"))
+            stats_finished = stats_finished.replace("[pp]", player.get("pp_raw","Unknown"))
+
+            stats_finished = stats_finished.replace("[total_seconds_played]", player.get("total_seconds_played","Unknown"))
+
+            if player.get("total_seconds_played",False):
+                stats_finished = stats_finished.replace("[total_time_played]", formatTime(player["total_seconds_played"]))
+                
+            stats_finished = stats_finished.replace("[stats_start]", "")
+            stats_finished = stats_finished.replace("[stats_end]", "")
+            finished_file += (stats_finished + "\n")
+                    
+        for i in range(stats_end_index + 1, len(temp_structure_list)): 
+            finished_file += temp_structure_list[i]
+
+        finished_file = finished_file.replace("[last_update]", str(data.get("last_update","Unknown (unset)")))
+
+        finished_file = finished_file.replace("[highest_program_score]", str(formatValues(highest_score[0],trunk_mode,use_accurate_values)))
+        finished_file = finished_file.replace("[lowest_program_score]", str(formatValues(lowest_score[0],trunk_mode,use_accurate_values)))
+        finished_file = finished_file.replace("[highest_global_rank]", str(highest_rank[0]))
+        finished_file = finished_file.replace("[lowest_global_rank]", str(lowest_rank[0]))
+
+        finished_file = finished_file.replace("[highest_program_score_player]", str(highest_score[1]))
+        finished_file = finished_file.replace("[lowest_program_score_player]", str(lowest_score[1]))
+        finished_file = finished_file.replace("[highest_global_rank_player]", str(highest_rank[1]))
+        finished_file = finished_file.replace("[lowest_global_rank_player]", str(lowest_rank[1]))
+                
+        with open(file_name,mode) as f:
+            f.write(finished_file)
+
+def fetch_from_api(
+    api_key:str,
+    fetch_users:list,
+    fetch_cooldown:float=2,
+    save_fetched_data: bool = False,
+    fetched_data_file: str = "data.json",
+    verbose: bool = True, 
+    verbose_errors: bool = True
+):
+    """
+    Fetches from API if needed.
+
+    **Arguments:**
+    - api_key: osu!'s legacy API key. Unnecessary if you're using a .json file.
+    - fetch_users: Can only be used if the API key is set. A list of usernames to fetch
+    - fetch_cooldown: Used to avoid rate limits. The value is in seconds, and determines the interval between fetching a user. 2 by default
+    - verbose: Decides whether general logs occur.
+    - verbose_errors: Decides whether error logs occur.
+    """
+    import requests
+    if not api_key: raise KeyError("No API key was given!")
+    link = "https://osu.ppy.sh/api/get_user"
+
+    data = { 
+        "last_update": str(datetime.date.today()), 
+        "players": [] 
+    }
+
+    for i in fetch_users:
+        if fetch_cooldown > 0:
+            print(f"Waiting {fetch_cooldown} seconds...")
+            time.sleep(fetch_cooldown)
+                
+        user = requests.get(get_user, params={"k":api_key, "u":fetch_users[i]})
+        if user.status_code == 200: 
+            if verbose: print(f"Fetched data for {fetch_users[i]}")
         else:
-            return rank
+            if verbose_errors: print(f"Failed to fetch data for {fetch_users[i]}. Response code: {str(user.status_code)}")
+        data["players"].append(user.json()[0])
+            
+    
+    if save_fetched_data:
+        try:
+            if verbose:print("Saving fetched data to file...")
+            with open(fetched_data_file,"wt") as f: 
+                f.write(json.dumps(datatoparse))
+        except Exception as e:
+            if verbose_errors:print(f"An unknown error occured. {e}")
+    
+    return data
 
-    def formatValues(value):
-        value = float(value)
-        match trunk_mode:
-            case 2: return round(value, use_accurate_values)
-            case 1: return int(value)
-            case _: return value
+
+def read_file_data(
+    file: str = "data.json",
+    verbose: bool = True, 
+    verbose_errors: bool = True
+):
+    """
+    Reads a file and outputs it as data
+
+    **Arguments:**
+    - file: .json file to read from
+    - verbose: Decides whether general logs occur.
+    - verbose_errors: Decides whether error logs occur.
+    """
+    data = {}
+    with open(file,"rt") as f:
+        datatoparse = f.read()
+        data = json.loads(datatoparse)
+        
+    return data
+
+def parse(
+    data: dict,
+    verbose: bool = True, 
+    verbose_errors: bool = True
+):
+    """
+    Parses the given information and ranks it.
+
+    **Arguments:**
+    - data: dictionary with the datas
+    - verbose: Decides whether general logs occur.
+    - verbose_errors: Decides whether error logs occur.
+    """
+
+    if verbose:print(f'Data to parse: "{data}"')
+
+    if ("players" in data)==False:
+        if verbose_errors:print("No player list was found!")
+        return -1
+    
+    players = data["players"]
+    total_players = len(players)
+    last_update = data.get("last_update","Unknown (unset)")
+    scores = []; globalranks = []; ranks = []; accuracies = []
+    if verbose:print(f'Total players: {total_players}\nLast update: {last_update}')
 
     for i in range(total_players):
         player = players[i]
         
-        score = 0; checkForMissing(player)
+        score = 0
+        validate_data(player)
         if verbose:print(f'Calculating data for player {i}')
 
         rk = [
@@ -273,29 +478,38 @@ def parse(
             print(short_name)
             player_ranks[short_name] = player.get(r, 0)
 
-        score += 10 * int(player_ranks["ssh"])
-        score += 8 * int(player_ranks["ss"])
-        score += 6 * int(player_ranks["sh"])
-        score += 4 * int(player_ranks["s"])
-        score += 2 * int(player_ranks["a"])
+        score += 5 * int(player_ranks["ssh"])
+        score += 4 * int(player_ranks["ss"])
+        score += 3 * int(player_ranks["sh"])
+        score += 2 * int(player_ranks["s"])
+        score += 1 * int(player_ranks["a"])
         score += 0.5 * int(player_ranks["b"])
         score += 0.1 * int(player_ranks["c"])
 
-        if int(player["pp_rank"]) < 1000000: 
-            a = int((1000000 - int(player["pp_rank"])) / 100000)
+        score += 0.0001 * int(player.get("count50",0))
+        score += 0.0002 * int(player.get("count100",0))
+        score += 0.0005 * int(player.get("count300",0))
+
+        if int(player.get("pp_rank",1000000)) < 1000000: 
+            a = int((1000000 - int(player.get("pp_rank",1000000))) / 100000)
             if verbose:print(f"Adding {a} points because of global rank")
             score += a
             del a
         
-        accuracy = float(player["accuracy"])
-        multi = math.fabs(accuracy / 10)
+        accuracy = float(player.get("accuracy",75))
+        performance = float(player.get("pp_raw",50))
+        multi = math.fabs(accuracy / 150) + math.fabs(performance / 100)
         if verbose:print(f'Program score multiplier set to {multi}')
         score = math.fabs(score * multi)
 
         if verbose:print(f'Total score for player {i}: {score}')
         scores.append(math.fabs(score))
+        players[i]["program_score"] = math.fabs(score)
+
+        if not player.get("pp_rank",False): player["pp_rank"] = "Unknown"
+        if not player.get("accuracy",False): player["accuracy"] = "Unknown"
+        
         globalranks.append(player["pp_rank"])
-        accuracies.append(player["accuracy"])
     
     if verbose:print('Converting global ranks to integer...')
     for i in range(len(globalranks)):
@@ -351,221 +565,148 @@ def parse(
                 if verbose:print(f'Score {i}({scores[i]}) is worse than score {a}({scores[a]}), doing nothing')
 
         if verbose:print(f'Submitting the rank {currentrank} for player {i}')
+        players[i]["rank"] = currentrank
         ranks.append(currentrank)
 
     if verbose:print('Attempting to sort arrays using players ranks')
-    temp_PLAYERS = []; temp_GLOBALRANKS = []; temp_SCORES = []; temp_ACCURACIES = []
+
+    temp_PLAYERS = []
     temp_RANKS = sorted(ranks.copy())
-    print(ranks)
     for b in range(len(ranks)):
-        for a in range(len(ranks)):
-            if str(temp_RANKS[b]) == str(ranks[a]):
-                temp_SCORES.append(scores[a])
+        for a in range(len(players)):
+            if str(temp_RANKS[b]) == str(players[a]["rank"]):
                 temp_PLAYERS.append(players[a])
-                temp_ACCURACIES.append(accuracies[a])
-                temp_GLOBALRANKS.append(globalranks[a])
 
     if verbose:print(f'Sorted player list: {temp_PLAYERS}')
-    print(temp_RANKS)
 
-    ranks = temp_RANKS.copy()
-    scores = temp_SCORES.copy()
-    players = temp_PLAYERS.copy()
-    ranks = temp_RANKS.copy()
-    accuracies = temp_ACCURACIES.copy()
-    globalranks = temp_GLOBALRANKS.copy()
-
-    del temp_RANKS
-    del temp_SCORES
-    del temp_PLAYERS
-    del temp_ACCURACIES
-    del temp_GLOBALRANKS
-
-    def create(mode="xt"):
-        with open(file_name, mode) as f:
-            if verbose:print(f'Creating file {file_name}')
-
-            try:
-                match html_structure_type:
-                    case "file": 
-                        temp_structure = open(html_structure, "rt")
-                        temp_structure_list = temp_structure.readlines()
-                    case "text":
-                        temp_structure = html_structure
-                        temp_structure_list = temp_structure.splitlines()
-            except:
-                if verbose: print("An unknown error occured")
-                return -1
-
-            try:
-                stats_start_index = temp_structure_list.index("[stats_start]")
-                stats_end_index = temp_structure_list.index("[stats_end]")
-                stats_template = ""; finished_file = ""
-
-                for i in range(stats_end_index - stats_start_index): 
-                    stats_template += (temp_structure_list[stats_start_index + i] + "\n")
-                    
-                for i in range(stats_start_index - 1): 
-                    finished_file += (temp_structure_list[i]  + "\n")
-
-                for i in range(len(players)):
-                    stats_finished = stats_template
-
-                    stats_finished = stats_finished.replace("[place]", str(formatRank(ranks[i])))
-                    stats_finished = stats_finished.replace("[username]", players[i]["username"])
-                    stats_finished = stats_finished.replace("[global_rank]", str(globalranks[i]))
-                    stats_finished = stats_finished.replace("[program_score]", str(formatValues(scores[i])))
-                    stats_finished = stats_finished.replace("[accuracy]", str(formatValues(accuracies[i])))
-
-                    player = players[i]
-
-                    rks = [
-                        "count_rank_ssh", "count_rank_ss",
-                        "count_rank_sh", "count_rank_s",
-                        "count_rank_a", "count_rank_b",
-                        "count_rank_c", "count_rank_d"
-                    ]
-
-                    rank_names = ["SSH", "SS", "SH", "S", "A", "B", "C", "D"]
-
-                    for i in range(len(rks)):
-                        if rks[i] in player:
-                            stats_finished = stats_finished.replace(
-                                f"[ranks_{rank_names[i]}]", 
-                                str(player[rks[i]])
-                            )
-                        else:
-                            stats_finished = stats_finished.replace(
-                                f"[ranks_{rank_names[i]}]", 
-                                "0"
-                            )
-
-                    stats_finished = stats_finished.replace("[stats_start]", "")
-                    stats_finished = stats_finished.replace("[stats_end]", "")
-                    finished_file += (stats_finished + "\n")
-                    
-                for i in range(stats_end_index + 1, len(temp_structure_list)): 
-                    finished_file += temp_structure_list[i]
-
-                finished_file = finished_file.replace("[last_update]", str(last_update))
-
-                finished_file = finished_file.replace("[highest_program_score]", str(formatValues(highest_score)))
-                finished_file = finished_file.replace("[lowest_program_score]", str(formatValues(lowest_score)))
-                finished_file = finished_file.replace("[highest_global_rank]", str(highest_rank))
-                finished_file = finished_file.replace("[lowest_global_rank]", str(lowest_rank))
-
-                finished_file = finished_file.replace("[highest_program_score_player]", str(hrplayer))
-                finished_file = finished_file.replace("[lowest_program_score_player]", str(lrplayer))
-                finished_file = finished_file.replace("[highest_global_rank_player]", str(hgrplayer))
-                finished_file = finished_file.replace("[lowest_global_rank_player]", str(lgrplayer))
-                
-            except Exception as e:
-                if verbose:print(f"Either not enough permissions, or a weird error occured. {e}")
-                return -1
-                
-            try:
-                with open(file_name,mode) as f:
-                    f.write(finished_file)
-            except:
-                if verbose:print("An unknown error occured.")
-                return -1
-
-            del temp_structure
-            del temp_structure_list
-            del stats_start_index
-            del stats_end_index
-            del stats_template
-            del finished_file
-            del stats_finished                
+    new_data = {
+        "last_update": last_update,
+        "players": [],
+        "highest": {
+            "program_score": [highest_score,hrplayer],
+            "global_rank": [highest_rank,hgrplayer],
+        },
+        "lowest": {
+            "program_score": [lowest_score,lrplayer],
+            "global_rank": [lowest_rank,lgrplayer]
+        }
+    }
     
-    if create_file == True:
-        try:
-            create("xt")
-        except FileExistsError:
-            if verbose:print('File exists, opening in "wt" mode')
-            create("wt")
-        except PermissionError:
-            if verbose:print("Not enough permissions.")
-            return -1
-        except Exception as e:
-            if verbose:print(f"Failed to open file due to an unknown error. {e}")
-            return -1
-
-    if clean_pycache==True:
-        try:
-            import shutil
-            if verbose:print(f'clean_pycache is set to True, removing pycache directory...')
-            shutil.rmtree("__pycache__")
-        except PermissionError:
-            if verbose:print("Not enough permissions.")
-        except ImportError:
-            if verbose:print("Failed to remove directory. Ensure you have shutil installed.")
-        except FileNotFoundError:
-            if verbose:print("pycache wasn't created - nothing to clean")
-        except:
-            if verbose:print("Failed to remove directory due to an unknown error.")
-
-    return 1
+    new_data["players"] = temp_PLAYERS.copy()
+    del temp_RANKS, temp_PLAYERS
+    return new_data
 
 if __name__=="__main__":
-    a = input("Fetch data online? (y/n) ")
-    if a.lower()=="y": 
-        key = input("\nEnter your legacy api key: ")
+    things = [
+        {
+            "name": "online",
+            "dialogue": "Online operation? (Requires API key) (y/n) ",
+            "type": "y/n",
+            "yes": True,
+            "no": False,
+            "only_if": False
+        },
+        {
+            "name": "api_key",
+            "dialogue": "osu!'s legacy API key: ",
+            "type": "value",
+            "only_if": "online.y"
+        },
+        {
+            "name": "users_to_fetch",
+            "dialogue": "Users to fetch (e.g. \"username1,username2\", separated with a comma with no space): ",
+            "type": "value",
+            "only_if": "online.y"
+        },
+        {
+            "name": "save_fetched",
+            "dialogue": "Save fetched data? (y/n) ",
+            "type": "y/n",
+            "yes": True,
+            "no": False,
+            "only_if": "online.y"
+        },
+        {
+            "name": "fetched_filename",
+            "dialogue": "Name of the file: ",
+            "type": "value",
+            "only_if": "save_fetched.y"
+        },
+        {
+            "name": "data_file",
+            "dialogue": "Path to .json: ",
+            "type": "value",
+            "only_if": "online.n"
+        },
+        {
+            "name": "trunkate",
+            "dialogue": "Trunkate values? (y/n) ",
+            "type": "y/n",
+            "yes": True,
+            "no": False,
+            "only_if": False
+        },
+        {
+            "name": "formatranks",
+            "dialogue": "Format ranks? (y/n) ",
+            "type": "y/n",
+            "yes": True,
+            "no": False,
+            "only_if": False
+        }
+    ]
 
-        print('''
-Enter usernames to fetch, separated by a comma (without any spaces before or after the comma)
-Your input would look something like this: user1,user2,user3''')
-        users_to_fetch = input("Users to fetch: ")
-        fetch = users_to_fetch.split(",",-1)
-        data_file = "none"
+    options = {}
 
-        print('''
-Enter the cooldown between fetching. The value is float and is measured in seconds
-2 is default''')
-        fetchwait = input("Cooldown: ")
-        if fetchwait == "": fetchwait = 2
-        else: fetchwait = float(fetchwait)
+    for a in things:
+        if a["only_if"] == False: ask = True
+        else:
+            b = a["only_if"].split(".")
+            if b[1] == "y": c = True
+            else: c = False
 
-        a = input("\nSave fetched data for future use? (y/n) ")
-        if a.lower() == "y": savefetched = True
-        else: savefetched = False
+            if options[b[0]] == c: ask = True
+            else: 
+                ask = False
+                match (a["type"]):
+                    case "y/n": options[a["name"]] = a["no"]
+                    case "value": options[a["name"]] = ""
+                    case _: pass
+                        
 
-        sfn = input("\nName for the data file (empty for default): ")
-        if sfn == "": sfn = "data.json" 
-    else: 
-        key = None; fetch = []; fetchwait = 2; savefetched = False; sfn = ""
-        data_file = input("\nEnter the path to the .json file: ")
-        if data_file == "": data_file = "data.json" 
-
-    fn = input("\nName for the .html file (empty for default): ")
-    if fn == "": fn = "parsed.html" 
-
-    a = input("\nTrunkate values? (y/n) ")
-    if a.lower() == "y": 
-        a = input("\nHow much? (0 for full trunkate) ")
-        if a.lower() == "0": accurate = True
-        else: accurate = int(a)
-    else: accurate = False
-
-    a = input("\nFormat ranks? (from \"1\" to \"1st\", e.t.c.) (y/n) ")
-    if a.lower() == "y": formatranks = True
-    else: formatranks = False
-
-    a = input("\nClean pycache? (y/n) ")
-    if a.lower() == "y": cleanpyc = True
-    else: cleanpyc = False
-
-    parse(
-        data=data_file,
-        create_file=True,
-        file_name=fn,
+        if ask:
+            u = input(a["dialogue"])
+            
+            match (a["type"]):
+                case "y/n":
+                    if u.lower() == "y": options[a["name"]] = a["yes"]
+                    else: options[a["name"]] = a["no"]
+                case "value": options[a["name"]] = str(u)
+                case _: pass
+    
+    if options["online"] == True:
+        players = fetch_from_api(
+            api_key=options["api_key"],
+            fetch_users=options["users_to_fetch"],
+            fetch_cooldown=2,
+            save_fetched_data=False,
+            fetched_data_file="data_F.json"
+        )
+    else:
+        players = read_file_data(options["data_file"])
+    
+    parsed_data = parse(
+        data=players,
         verbose=True,
-        api_key=key,
-        use_accurate_values=accurate,
-        fetch_users=fetch,
-        fetch_cooldown=fetchwait,
-        save_fetched_data=savefetched,
-        fetched_data_file=sfn,
-        format_ranks=formatranks,
-        clean_pycache=cleanpyc
+        verbose_errors=True
+    )
+
+    generate_html_report(
+        data=parsed_data,
+        file_name=f"parsed_{dt.now().strftime("%d-%m-%Y_%H-%M-%S")}.html",
+        html_structure=default_html_structure,
+        html_structure_type="text",
+        css_file="none",
+        mode="wt",
+        use_accurate_values=options.get("trunkate",False)
     )
