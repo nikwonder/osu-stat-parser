@@ -191,12 +191,9 @@ def formatValues(value,trunk_mode:int=0,rounding:int=1):
     try: value = float(value)
     except: return value
 
-    print(f"Value to format: {value} / Trunkating mode: {trunk_mode} / How much: {rounding}")
-
     match trunk_mode:
         case 2: return round(float(value), rounding)
         case 1: return int(value)
-        case 0: return value
         case _: return value
 
 
@@ -227,12 +224,9 @@ def formatTime(seconds):
                     or (i % 100 > 9 and i % 100 < 20)
                 ): result += "s "
                 else: result += " "
-            
-            print(result)
+        
         return result
-    except Exception as e: 
-        print(e)
-        return seconds
+    except Exception as e: return seconds
 
 def generate_html_report(
     data:dict,
@@ -297,7 +291,6 @@ def generate_html_report(
             stats_finished = stats_template
             player = players[i]
 
-            print(str(player["program_score"]) + " / " + str(player["accuracy"]))
             replace = {
                 "place": formatRank(player["rank"],format_ranks),
                 "username": player["username"],
@@ -456,7 +449,6 @@ def parse(data: dict, verbose: bool = True) -> dict:
 
         for r in rk:
             short_name = r.split("_")[-1]
-            print(short_name)
             player_ranks[short_name] = player.get(r, 0)
 
         score += 5 * int(player_ranks["ssh"])
