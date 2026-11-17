@@ -166,7 +166,7 @@ def formatRank(value,format_ranks:bool=False):
     """
     if format_ranks:
         value = int(value)
-        if (value % 100) < 10 and (value % 100) > 20:
+        if (value % 100) < 10 or (value % 100) > 20:
             match (value % 10):
                 case 1: return (str(value) + "st")
                 case 2: return (str(value) + "nd")
@@ -580,6 +580,7 @@ if __name__=="__main__":
             "name": "api_key",
             "dialogue": "osu!'s legacy API key: ",
             "type": "value",
+            "separate": "nah",
             "default": False,
             "only_if": "online.y"
         },
@@ -587,6 +588,7 @@ if __name__=="__main__":
             "name": "users_to_fetch",
             "dialogue": "Users to fetch (e.g. \"username1,username2\", separated with a comma with no space): ",
             "type": "value",
+            "separate": ",",
             "default": False,
             "only_if": "online.y"
         },
@@ -594,6 +596,7 @@ if __name__=="__main__":
             "name": "save_fetched",
             "dialogue": "Save fetched data? (y/n) ",
             "type": "y/n",
+            "separate": "nah",
             "yes": True,
             "no": False,
             "only_if": "online.y"
@@ -602,6 +605,7 @@ if __name__=="__main__":
             "name": "fetched_filename",
             "dialogue": "Name of the file: ",
             "type": "value",
+            "separate": "nah",
             "default": "data_fetched.json",
             "only_if": "save_fetched.y"
         },
@@ -609,6 +613,7 @@ if __name__=="__main__":
             "name": "data_file",
             "dialogue": "Path to .json: ",
             "type": "value",
+            "separate": "nah",
             "default": "data.json",
             "only_if": "online.n"
         },
@@ -654,11 +659,13 @@ if __name__=="__main__":
                     if u.lower() == "y": options[a["name"]] = a["yes"]
                     else: options[a["name"]] = a["no"]
                 case "value": 
-                    if u == "" and a["default"] == False: print("You need to enter something there."); exit
+                    if u == "" and a["default"] == False: print("You need to enter something there."); exit()
                     elif u == "": options[a["name"]] = a["default"]
-                    else: options[a["name"]] = u
+                    else:
+                        if a["separate"] == "nah": options[a["name"]] = u
+                        else: options[a["name"]] = u.split(a["separate"])
                 case _: pass
-    
+
     if options["online"] == True:
         players = fetch_from_api(
             api_key=options["api_key"],
