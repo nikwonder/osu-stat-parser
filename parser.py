@@ -109,7 +109,6 @@ default_html_structure = '''<!DOCTYPE html>
 def validate_data(
     data:dict,
     verbose: bool = True, 
-    verbose_errors: bool = True,
 ):
     """
     Validates data
@@ -117,7 +116,6 @@ def validate_data(
     **Arguments:**
     - data: dictionary with the data
     - verbose: Decides whether general logs occur.
-    - verbose_errors: Decides whether error logs occur.
     """
 
     searchall = ("players" in data)
@@ -178,20 +176,20 @@ def formatRank(value,format_ranks:bool=False):
     else: return value
 
 
-def formatValues(value,trunk_mode:int=0,rounding:int=1):
+def formatValues(value,trunc_mode:int=0,rounding:int=1):
     """
     Formats the values accordingly
 
     **Arguments:**
     - value: value to format
-    - trunk_mode: trunkating mode. 0 = just return the value, 1 = round to rounding, 2 = cut off to integer
+    - trunc_mode: truncating mode. 0 = just return the value, 1 = round to rounding, 2 = cut off to integer
     - rounding: Determines how much to round. Only works when trunkating mode is set to 2
     """
 
     try: value = float(value)
     except: return value
 
-    match trunk_mode:
+    match trunc_mode:
         case 2: return round(float(value), rounding)
         case 1: return int(value)
         case _: return value
@@ -241,7 +239,7 @@ def generate_html_report(
 ):
     """
     **Arguments:**
-    - use_accurate_values: Can be an integer or a boolean. Setting it to boolean determines whether values are entirely rounded (e.g. setting it to True would change "99.7846233" to "99"). Setting it to integer determines how much it trunkates (e.g. setting it to 2 would change "99.784233" to "99.78")
+    - use_accurate_values: Can be an integer or a boolean. Setting it to boolean determines whether values are entirely rounded (e.g. setting it to True would change "99.7846233" to "99"). Setting it to integer determines how much it truncates (e.g. setting it to 2 would change "99.784233" to "99.78")
     - format_ranks: Decides whether ranks are "1", "2" or "1st", "2nd"
     - verbose: Decides whether general logs occur
     """
@@ -255,7 +253,7 @@ def generate_html_report(
     elif trunk_type == bool: 
         if use_accurate_values: trunk_mode = 0
         else: trunk_mode = 1
-    else: raise TypeError(f"Invalid trunkating type")
+    else: raise TypeError(f"Invalid truncating type")
 
     players = data["players"]
     highest = data["highest"]
@@ -615,8 +613,8 @@ if __name__=="__main__":
             "only_if": "online.n"
         },
         {
-            "name": "trunkate",
-            "dialogue": "Trunkate values? (y/n) ",
+            "name": "truncate",
+            "dialogue": "Truncate values? (y/n) ",
             "type": "y/n",
             "yes": False,
             "no": True,
@@ -684,5 +682,5 @@ if __name__=="__main__":
         html_structure_type="text",
         css_file="none",
         mode="wt",
-        use_accurate_values=options.get("trunkate",True)
+        use_accurate_values=options.get("truncate",True)
     )
