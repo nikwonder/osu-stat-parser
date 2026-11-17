@@ -382,10 +382,10 @@ def fetch_from_api(
             if verbose:print(f"Waiting {fetch_cooldown} seconds...")
             time.sleep(fetch_cooldown)
                 
-        user = requests.get(link, params={"k":api_key, "u":fetch_users[i]})
-        if user.status_code == 200 and verbose: print(f"Fetched data for {fetch_users[i]}")
+        user = requests.get(link, params={"k":api_key, "u":i})
+        if user.status_code == 200 and verbose: print(f"Fetched data for {i}")
         elif user.status_code != 200: 
-            raise LookupError(f"Failed to fetch data for {fetch_users[i]}. Response code: {str(user.status_code)}")
+            raise LookupError(f"Failed to fetch data for {i}. Response code: {str(user.status_code)}")
         
         data["players"].append(user.json()[0])
             
