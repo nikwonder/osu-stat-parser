@@ -178,22 +178,25 @@ def formatRank(value,format_ranks:bool=False):
     else: return value
 
 
-def formatValues(value,trunk_mode:bool,rounding:int):
+def formatValues(value,trunk_mode:int=0,rounding:int=1):
     """
     Formats the values accordingly
 
     **Arguments:**
     - value: value to format
-    - trunk_mode: trunkating mode. 1 = round to rounding, 2 = cut off to integer, anything else = just return the value
-    - rounding: Determines how much to round. Only works when trunkating mode is set to 1
+    - trunk_mode: trunkating mode. 0 = just return the value, 1 = round to rounding, 2 = cut off to integer
+    - rounding: Determines how much to round. Only works when trunkating mode is set to 2
     """
 
     try: value = float(value)
     except: return value
 
+    print(f"Value to format: {value} / Trunkating mode: {trunk_mode} / How much: {rounding}")
+
     match trunk_mode:
         case 2: return round(float(value), rounding)
         case 1: return int(value)
+        case 0: return value
         case _: return value
 
 
@@ -204,30 +207,32 @@ def formatTime(seconds):
     **Arguments:**
     - seconds: amount of seconds to format
     """
-    seconds = int(seconds)
-    mins = int(seconds / 60); seconds -= mins * 60
-    hrs = int(mins / 60); mins -= hrs * 60
-    days = int(hrs / 24); hrs -= days * 24
-    mths = int(days / 30); mths -= days * 30
+    try:
+        lengths = ["year", "month", "day", "hour", "minute", "second"]
 
-    result = ""
-    if mths > 0: 
-        if mths % 10 == 1 and (mths > 20 or mths < 10): result += f"{mths} month "
-        else: result += f"{mths} months "
-    if days > 0: 
-        if days % 10 == 1 and (days > 20 or days < 10): result += f"{days} day "
-        else: result += f"{days} days "
-    if hrs > 0: 
-        if hrs % 10 == 1 and (hrs > 20 or hrs < 10): result += f"{hrs} hour "
-        else: result += f"{hrs} hours "
-    if mins > 0: 
-        if mins % 10 == 1 and (mins > 20 or mins < 10): result += f"{mins} minute "
-        else: result += f"{mins} minutes "
-    if seconds > 0: 
-        if seconds % 10 == 1 and (seconds > 20 or seconds < 10): result += f"{seconds} second"
-        else: result += f"{seconds} seconds"
+        seconds = int(seconds)
+        mins = int(seconds / 60); seconds -= mins * 60
+        hrs = int(mins / 60); mins -= hrs * 60
+        days = int(hrs / 24); hrs -= days * 24
+        mths = int(days / 30); days -= mths * 30
+        yrs = int(mths / 12); mths -= yrs * 12
 
-    return result
+        total = [yrs, mths, days, hrs, mins, seconds]
+        result = ""
+        for i in total:
+            if i > 0:
+                result += f"{i} {lengths[total.index(i)]}"
+                if (
+                    (i % 10 > 1 or i % 10 == 0) 
+                    or (i % 100 > 9 and i % 100 < 20)
+                ): result += "s "
+                else: result += " "
+            
+            print(result)
+        return result
+    except Exception as e: 
+        print(e)
+        return seconds
 
 def generate_html_report(
     data:dict,
@@ -239,27 +244,24 @@ def generate_html_report(
     use_accurate_values: any = False,
     format_ranks: bool = False,
     verbose: bool = True, 
-    verbose_errors: bool = True
 ):
     """
     **Arguments:**
-    - accurate_values: Can be an integer or a boolean. Setting it to boolean determines whether values are entirely rounded (e.g. setting it to True would change "99.7846233" to "99"). Setting it to integer determines how much it trunkates (e.g. setting it to 2 would change "99.784233" to "99.78")
+    - use_accurate_values: Can be an integer or a boolean. Setting it to boolean determines whether values are entirely rounded (e.g. setting it to True would change "99.7846233" to "99"). Setting it to integer determines how much it trunkates (e.g. setting it to 2 would change "99.784233" to "99.78")
     - format_ranks: Decides whether ranks are "1", "2" or "1st", "2nd"
-    - verbose: Decides whether general logs occur.
-    - verbose_errors: Decides whether error logs occur.
+    - verbose: Decides whether general logs occur
     """
 
-    match use_accurate_values:
-        case float(): 
-            use_accurate_values = int(use_accurate_values)
-            trunk_mode = 2
-        case int(): trunk_mode = 2
-        case bool(): 
-            if use_accurate_values: trunk_mode = 1 
-            else: trunk_mode = 0
-        case _: 
-            if verbose_errors:print("Invalid type!")
-            return -1 
+    trunk_type = type(use_accurate_values)
+
+    if trunk_type == float:
+        use_accurate_values = int(use_accurate_values)
+        trunk_mode = 2
+    elif trunk_type == int: trunk_mode = 2
+    elif trunk_type == bool: 
+        if use_accurate_values: trunk_mode = 0
+        else: trunk_mode = 1
+    else: raise TypeError(f"Invalid trunkating type")
 
     players = data["players"]
     highest = data["highest"]
@@ -295,70 +297,66 @@ def generate_html_report(
             stats_finished = stats_template
             player = players[i]
 
-            stats_finished = stats_finished.replace("[place]", str(formatRank(player["rank"],format_ranks=format_ranks)))
-            stats_finished = stats_finished.replace("[username]", player["username"])
-            stats_finished = stats_finished.replace("[global_rank]", str(player["pp_rank"]))
-            stats_finished = stats_finished.replace("[program_score]", str(formatValues(player["program_score"],trunk_mode,use_accurate_values)))
-            stats_finished = stats_finished.replace("[accuracy]", str(formatValues(player["accuracy"],trunk_mode,use_accurate_values)))
+            print(str(player["program_score"]) + " / " + str(player["accuracy"]))
+            replace = {
+                "place": formatRank(player["rank"],format_ranks),
+                "username": player["username"],
+                "global_rank": player["pp_rank"],
+                "program_score":formatValues(player["program_score"],trunk_mode,use_accurate_values),
+                "accuracy": formatValues(player["accuracy"],trunk_mode,use_accurate_values),
+                "country": player.get("country","Unknown"),
+                "user_id": player.get("user_id","Unknown"),
+                "play_count": player.get("playcount","Unknown"),
+                "join_date": player.get("join_date","Unknown"),
+                "country_rank": player.get("pp_country_rank","Unknown"),
+                "count_300": player.get("count300","Unknown"),
+                "count_100": player.get("count100","Unknown"),
+                "count_50": player.get("count50","Unknown"),
+                "pp": formatValues(player.get("pp_raw","Unknown"),trunk_mode,use_accurate_values),
+                "total_seconds_played": player.get("total_seconds_played","Unknown"),
+                "total_time_played": formatTime(player.get("total_seconds_played","Unknown")),
+                "stats_start": "",
+                "stats_end": ""
+            }
 
-            rks = [
-                "count_rank_ssh", "count_rank_ss",
-                "count_rank_sh", "count_rank_s",
-                "count_rank_a", "count_rank_b",
-                "count_rank_c", "count_rank_d"
-            ]
-
+            rks = ["count_rank_ssh", "count_rank_ss", "count_rank_sh", "count_rank_s", 
+                "count_rank_a", "count_rank_b", "count_rank_c", "count_rank_d"]
             rank_names = ["SSH", "SS", "SH", "S", "A", "B", "C", "D"]
+        
+            for a in replace: stats_finished = stats_finished.replace(f"[{a}]", str(replace[a]))
 
-            for i in range(len(rks)):
-                if rks[i] in player:
+            for a in range(len(rks)):
+                if rks[a] in player: 
                     stats_finished = stats_finished.replace(
-                        f"[ranks_{rank_names[i]}]", 
-                        str(player[rks[i]])
+                        f"[ranks_{rank_names[a]}]", 
+                        str(player[rks[a]])
                     )
-                else:
+                else: 
                     stats_finished = stats_finished.replace(
-                        f"[ranks_{rank_names[i]}]", 
+                        f"[ranks_{rank_names[a]}]", 
                         "0"
                     )
-
-            stats_finished = stats_finished.replace("[country]", player.get("country","Unknown"))
-            stats_finished = stats_finished.replace("[user_id]", player.get("user_id","Unknown"))
-            stats_finished = stats_finished.replace("[play_count]", player.get("playcount","Unknown"))
-            stats_finished = stats_finished.replace("[join_date]", player.get("join_date","Unknown"))
-            stats_finished = stats_finished.replace("[country_rank]", player.get("pp_country_rank","Unknown"))
-
-            stats_finished = stats_finished.replace("[count_300]", player.get("count300","Unknown"))
-            stats_finished = stats_finished.replace("[count_100]", player.get("count100","Unknown"))
-            stats_finished = stats_finished.replace("[count_50]", player.get("count50","Unknown"))
-            stats_finished = stats_finished.replace("[pp]", player.get("pp_raw","Unknown"))
-
-            stats_finished = stats_finished.replace("[total_seconds_played]", player.get("total_seconds_played","Unknown"))
-
-            if player.get("total_seconds_played",False):
-                stats_finished = stats_finished.replace("[total_time_played]", formatTime(player["total_seconds_played"]))
-                
-            stats_finished = stats_finished.replace("[stats_start]", "")
-            stats_finished = stats_finished.replace("[stats_end]", "")
+               
             finished_file += (stats_finished + "\n")
                     
         for i in range(stats_end_index + 1, len(temp_structure_list)): 
             finished_file += temp_structure_list[i]
 
-        finished_file = finished_file.replace("[last_update]", str(data.get("last_update","Unknown (unset)")))
+        replace = {
+            "last_update": data.get("last_update","Unknown (unset)"),
+            "highest_program_score": formatValues(highest_score[0],trunk_mode,use_accurate_values),
+            "highest_program_score_player": highest_score[1],
+            "lowest_program_score": formatValues(lowest_score[0],trunk_mode,use_accurate_values),
+            "lowest_program_score_player": lowest_score[1],
+            "highest_global_rank": highest_rank[0],
+            "highest_global_rank_player": highest_rank[1],
+            "lowest_global_rank": lowest_rank[0],
+            "lowest_global_rank_player": lowest_rank[1],
+        }
+        
+        for a in replace: finished_file = finished_file.replace(f"[{a}]", str(replace[a]))
 
-        finished_file = finished_file.replace("[highest_program_score]", str(formatValues(highest_score[0],trunk_mode,use_accurate_values)))
-        finished_file = finished_file.replace("[lowest_program_score]", str(formatValues(lowest_score[0],trunk_mode,use_accurate_values)))
-        finished_file = finished_file.replace("[highest_global_rank]", str(highest_rank[0]))
-        finished_file = finished_file.replace("[lowest_global_rank]", str(lowest_rank[0]))
-
-        finished_file = finished_file.replace("[highest_program_score_player]", str(highest_score[1]))
-        finished_file = finished_file.replace("[lowest_program_score_player]", str(lowest_score[1]))
-        finished_file = finished_file.replace("[highest_global_rank_player]", str(highest_rank[1]))
-        finished_file = finished_file.replace("[lowest_global_rank_player]", str(lowest_rank[1]))
-                
-        with open(file_name,mode) as f:
-            f.write(finished_file)
+        with open(file_name,mode) as f: f.write(finished_file)
 
 def fetch_from_api(
     api_key:str,
@@ -576,7 +574,6 @@ def parse(data: dict, verbose: bool = True) -> dict:
     }
     
     new_data["players"] = temp_PLAYERS.copy()
-    del temp_RANKS, temp_PLAYERS
     return new_data
 
 if __name__=="__main__":
@@ -629,8 +626,8 @@ if __name__=="__main__":
             "name": "trunkate",
             "dialogue": "Trunkate values? (y/n) ",
             "type": "y/n",
-            "yes": True,
-            "no": False,
+            "yes": False,
+            "no": True,
             "only_if": False
         },
         {
@@ -686,7 +683,6 @@ if __name__=="__main__":
     parsed_data = parse(
         data=players,
         verbose=True,
-        verbose_errors=True
     )
 
     generate_html_report(
@@ -696,5 +692,5 @@ if __name__=="__main__":
         html_structure_type="text",
         css_file="none",
         mode="wt",
-        use_accurate_values=options.get("trunkate",False)
+        use_accurate_values=options.get("trunkate",True)
     )
