@@ -366,8 +366,7 @@ def fetch_from_api(
     fetch_cooldown:float=2,
     save_fetched_data: bool = False,
     fetched_data_file: str = "data.json",
-    verbose: bool = True, 
-    verbose_errors: bool = True
+    verbose: bool = True
 ):
     """
     Fetches from API if needed.
@@ -376,8 +375,9 @@ def fetch_from_api(
     - api_key: osu!'s legacy API key. Unnecessary if you're using a .json file.
     - fetch_users: Can only be used if the API key is set. A list of usernames to fetch
     - fetch_cooldown: Used to avoid rate limits. The value is in seconds, and determines the interval between fetching a user. 2 by default
+    - save_fetched_data: Determines whether to save the fetched data to a .json file
+    - fetched_data_file: Name for the .json file with the fetched data
     - verbose: Decides whether general logs occur.
-    - verbose_errors: Decides whether error logs occur.
     """
     import requests
     if not api_key: raise KeyError("No API key was given!")
@@ -390,40 +390,31 @@ def fetch_from_api(
 
     for i in fetch_users:
         if fetch_cooldown > 0:
-            print(f"Waiting {fetch_cooldown} seconds...")
+            if verbose:print(f"Waiting {fetch_cooldown} seconds...")
             time.sleep(fetch_cooldown)
                 
-        user = requests.get(get_user, params={"k":api_key, "u":fetch_users[i]})
-        if user.status_code == 200: 
-            if verbose: print(f"Fetched data for {fetch_users[i]}")
-        else:
-            if verbose_errors: print(f"Failed to fetch data for {fetch_users[i]}. Response code: {str(user.status_code)}")
+        user = requests.get(link, params={"k":api_key, "u":fetch_users[i]})
+        if user.status_code == 200 and verbose: print(f"Fetched data for {fetch_users[i]}")
+        elif user.status_code != 200: 
+            raise LookupError(f"Failed to fetch data for {fetch_users[i]}. Response code: {str(user.status_code)}")
+        
         data["players"].append(user.json()[0])
             
     
     if save_fetched_data:
-        try:
-            if verbose:print("Saving fetched data to file...")
-            with open(fetched_data_file,"wt") as f: 
-                f.write(json.dumps(datatoparse))
-        except Exception as e:
-            if verbose_errors:print(f"An unknown error occured. {e}")
+        if verbose:print("Saving fetched data to file...")
+        with open(fetched_data_file,"wt") as f: 
+            f.write(json.dumps(datatoparse))
     
     return data
 
 
-def read_file_data(
-    file: str = "data.json",
-    verbose: bool = True, 
-    verbose_errors: bool = True
-):
+def read_file_data(file:str) -> dict:
     """
     Reads a file and outputs it as data
 
     **Arguments:**
     - file: .json file to read from
-    - verbose: Decides whether general logs occur.
-    - verbose_errors: Decides whether error logs occur.
     """
     data = {}
     with open(file,"rt") as f:
@@ -432,25 +423,17 @@ def read_file_data(
         
     return data
 
-def parse(
-    data: dict,
-    verbose: bool = True, 
-    verbose_errors: bool = True
-):
+def parse(data: dict, verbose: bool = True) -> dict:
     """
     Parses the given information and ranks it.
 
     **Arguments:**
     - data: dictionary with the datas
     - verbose: Decides whether general logs occur.
-    - verbose_errors: Decides whether error logs occur.
     """
 
     if verbose:print(f'Data to parse: "{data}"')
-
-    if ("players" in data)==False:
-        if verbose_errors:print("No player list was found!")
-        return -1
+    if not "players" in data: raise KeyError("No player list was found!")
     
     players = data["players"]
     total_players = len(players)
@@ -610,12 +593,14 @@ if __name__=="__main__":
             "name": "api_key",
             "dialogue": "osu!'s legacy API key: ",
             "type": "value",
+            "default": False,
             "only_if": "online.y"
         },
         {
             "name": "users_to_fetch",
             "dialogue": "Users to fetch (e.g. \"username1,username2\", separated with a comma with no space): ",
             "type": "value",
+            "default": False,
             "only_if": "online.y"
         },
         {
@@ -630,12 +615,14 @@ if __name__=="__main__":
             "name": "fetched_filename",
             "dialogue": "Name of the file: ",
             "type": "value",
+            "default": "data_fetched.json",
             "only_if": "save_fetched.y"
         },
         {
             "name": "data_file",
             "dialogue": "Path to .json: ",
             "type": "value",
+            "default": "data.json",
             "only_if": "online.n"
         },
         {
@@ -672,16 +659,17 @@ if __name__=="__main__":
                     case "y/n": options[a["name"]] = a["no"]
                     case "value": options[a["name"]] = ""
                     case _: pass
-                        
 
         if ask:
-            u = input(a["dialogue"])
-            
+            u = str(input(a["dialogue"]))
             match (a["type"]):
                 case "y/n":
                     if u.lower() == "y": options[a["name"]] = a["yes"]
                     else: options[a["name"]] = a["no"]
-                case "value": options[a["name"]] = str(u)
+                case "value": 
+                    if u == "" and a["default"] == False: print("You need to enter something there."); exit
+                    elif u == "": options[a["name"]] = a["default"]
+                    else: options[a["name"]] = u
                 case _: pass
     
     if options["online"] == True:
@@ -689,8 +677,8 @@ if __name__=="__main__":
             api_key=options["api_key"],
             fetch_users=options["users_to_fetch"],
             fetch_cooldown=2,
-            save_fetched_data=False,
-            fetched_data_file="data_F.json"
+            save_fetched_data=options["save_fetched"],
+            fetched_data_file=options["fetched_filename"]
         )
     else:
         players = read_file_data(options["data_file"])

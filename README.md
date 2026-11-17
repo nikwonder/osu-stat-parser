@@ -12,7 +12,7 @@ Now you don't have to go through the hassle of trying to equally rank everyone a
 First - obtain the `parser.py` file from the releases (or from here).
 
 > [!WARNING]
-> The minimal python version is 3.10.
+> The recommended python versions are 3.12 and higher.
 > You might also need to install `requests` and `shutil`.
 
 **If you're trying to do it locally:** Make a .json file with the data, use the [tutorial in the documentation](docs/player_data.md)
