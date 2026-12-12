@@ -38,22 +38,16 @@ It simply parses the JSON and increments your score based on the stats. Aaand, i
 And, in case you shoved your api key into it, 
 Ranks below A are unnecessary for the database, but adding them will give you a more accurate look into the ranking. (Except for D and F ranks - those don't add you anything, and F ranks aren't mentioned or used at all.)
 
-| Rank            | Added |
-|---|---|
-| SSH (Silver SS) | 5     |
-| SS              | 4     |
-| SH (Silver S)   | 3     |
-| S               | 2     |
-| A               | 1     |
-| B               | 0.5   |
-| C               | 0.1   |
-| D / F           | 0     |
-
-| Hit | Added  |
-|---|---|
-| 300 | 0.0015 |
-| 100 | 0.001  |
-| 50  | 0.0005 |
+| Rank            | Added | Hit | Added  |
+|---|---|---|---|
+| SSH (Silver SS) | 5     | 300 | 0.0015 |
+| SS              | 4     | 100 | 0.001  |
+| SH (Silver S)   | 3     | 50  | 0.0005 |
+| S               | 2     |     |        |
+| A               | 1     |     |        |
+| B               | 0.5   |     |        |
+| C               | 0.1   |     |        |
+| D / F           | 0     |     |        |
 
 | You get points | No points |
 |---|---|
