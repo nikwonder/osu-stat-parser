@@ -16,7 +16,7 @@ It parses the JSON with the data or fetches data using the osu! API, then genera
 First - obtain the `parser.py` file from the releases (or from the source code).
 
 > [!WARNING]
-> The minimum Python versions are 3.12 and higher.
+> The minimum Python version is 3.12.
 > You might also need to install `requests` and `shutil`.
 
 **If you're trying to do it locally:** Make a .json file with the data, use the [tutorial in the documentation](docs/player_data.md) <br>
@@ -49,4 +49,4 @@ Then, it divides your accuracy by 100 and adds the performance points (also divi
 ---
 
 # Got any questions?
-Look at the [documentation](docs/README.md) or open an issue! If you found any bugs - please open an issue.
+Look at the [documentation](docs/README.md) or open an issue. If you found any bugs - please open an issue
